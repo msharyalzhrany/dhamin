@@ -49,12 +49,19 @@ const EN: Record<string, string> = {
   USE_TICKET: 'After the transfer, please open a support ticket instead.',
   ALREADY_REVIEWED: 'You already reviewed this deal.',
   OWN_PROPERTY: 'This is your own property.',
+  CHECKS_INCOMPLETE: 'Complete all three confirmations before approving.',
+  LICENSE_EXPIRED: 'Your FAL license has expired. Renew it, then apply again.',
+  ALREADY_APPLIED: 'You have already applied.',
+  UNAVAILABLE: 'This advisor is not available right now.',
+  TOO_MANY: 'You have 3 requests waiting. Wait for a reply or cancel one.',
+  NOT_ADVISOR: 'This option is for approved advisors.',
+  SELF: 'You cannot request a session with yourself.',
   BAD_FILE: 'Unsupported file. Use JPG, PNG or WebP.',
   TOO_LARGE: 'File is too large (max 5MB).',
   RATE_LIMIT: 'Too many requests. Please wait a moment.',
   FORBIDDEN_ORIGIN: 'Request blocked for security reasons.',
   SERVER_ERROR: 'Unexpected server error.',
-  NOT_SUPPORTED_YET: 'This account type is coming soon.',
+  NOT_SUPPORTED_YET: 'Listings are available to individual accounts.',
 };
 export function errText(e: unknown, lang: 'ar' | 'en'): string {
   if (e instanceof ApiError) {

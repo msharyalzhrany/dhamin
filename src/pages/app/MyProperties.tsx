@@ -1,5 +1,6 @@
 // عقاراتي /app/properties — قائمة إعلاناتي مع فلترة بالحالة وإجراءات (تعديل/إغلاق/أرشفة)
 import { useMemo, useState } from 'react';
+import { ListingTitle } from '@/components/ListingTitle';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { AlertCircle, Archive, Eye, ExternalLink, Home, Lock, Pencil, Plus, RotateCcw, XCircle } from 'lucide-react';
@@ -67,7 +68,7 @@ export default function MyProperties() {
     <div className="mx-auto max-w-6xl space-y-6">
       <header className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-brand-text rtl:tracking-normal">{t('إعلاناتي', 'My listings')}</p>
+          <p className="text-base font-semibold uppercase tracking-[0.18em] text-brand-text rtl:tracking-normal">{t('إعلاناتي', 'My listings')}</p>
           <h1 className="mt-2 text-3xl font-bold tracking-tight md:text-5xl">{t('عقاراتي', 'My properties')}</h1>
         </div>
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -118,7 +119,7 @@ export default function MyProperties() {
               <div className="flex min-w-0 flex-1 flex-col gap-3">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <h2 className="line-clamp-2 text-lg font-bold leading-snug">{p.title}</h2>
+                    <h2 className="line-clamp-2 text-lg font-bold leading-snug"><ListingTitle p={p} /></h2>
                     <p className="mt-1 text-sm text-muted">{nameOf(meta.districts, p.district, lang)} · <span>{date(p.createdAt, { year: 'numeric', month: 'short', day: 'numeric', calendar: 'gregory' })}</span></p>
                   </div>
                   <PropStatusChip s={p.status} />

@@ -1,5 +1,6 @@
 // عناصر لوحة التحكم: بطاقات المؤشرات، مسار الصفقات، المهام، العملاء المحتملون، التقويم
 import { useMemo, type ReactNode } from 'react';
+import { ListingTitle } from '@/components/ListingTitle';
 import { Link } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { ArrowRight, CalendarDays, CheckCircle2, Eye, FileSignature, MessageSquare, Star, TrendingDown, TrendingUp, Wallet } from 'lucide-react';
@@ -17,20 +18,20 @@ export type DashboardData = {
   kpis: { activeListings: number; views30d: number; favoritesReceived: number; activeDeals: number; completedDeals: number; unreadMessages: number; ratingAvg: number | null; ratingCount: number };
   viewsSeries: { date: string; views: number }[];
   dealsByStatus: Record<DealStatus, number>;
-  topProperty: { id: string; title: string; cover: string | null; price: number; viewsCount: number; listingType: string; district: string } | null;
-  actions: { dealId: string; action: 'accept' | 'sign' | 'confirm_transfer' | 'confirm_receipt' | 'review'; propertyTitle: string; other: { id: string; name: string } }[];
+  topProperty: { id: string; title: string; propertyType?: string; cover: string | null; price: number; viewsCount: number; listingType: string; district: string } | null;
+  actions: { dealId: string; action: 'accept' | 'sign' | 'confirm_transfer' | 'confirm_receipt' | 'review'; propertyTitle: string; property?: { title: string; listingType?: string; propertyType?: string; district?: string }; other: { id: string; name: string } }[];
   leads: { conversationId: string; name: string; property: { id: string; title: string }; lastMessage: string | null; unread: number; at: string }[];
   recentDeals: DealItem[];
 };
 
-export const card = 'rounded-3xl border border-line bg-surface shadow-card';
+export const card = 'rounded-xl border border-line bg-surface';
 
 /* ---------- بطاقة مؤشر ---------- */
 export function KpiCard({ icon, label, to, children, delay = 0 }: { icon: ReactNode; label: string; to?: string; children: ReactNode; delay?: number }) {
   const body = (
     <>
       <div className="flex items-center gap-2.5">
-        <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-brand-soft text-brand-text">{icon}</span>
+        <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-brand-soft text-brand-text">{icon}</span>
         <span className="text-sm font-medium leading-tight text-muted">{label}</span>
       </div>
       <div className="mt-4">{children}</div>
@@ -49,7 +50,7 @@ export function BigNum({ to, suffix }: { to: number; suffix?: ReactNode }) {
   const { num } = usePrefs();
   return (
     <p className="flex flex-wrap items-baseline gap-x-1.5">
-      <Counter to={to} format={num} className="num text-3xl font-bold tracking-tight" />
+      <Counter to={to} format={num} className="num text-3xl font-bold" />
       {suffix && <span className="text-sm font-medium text-muted">{suffix}</span>}
     </p>
   );
@@ -59,7 +60,7 @@ export function MiniMeter({ value, max }: { value: number; max: number }) {
   const pct = Math.min(100, (value / Math.max(1, max)) * 100);
   return (
     <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-line" aria-hidden="true">
-      <motion.div className="hatch h-full rounded-full bg-brand" initial={{ width: 0 }} animate={{ width: `${pct}%` }} transition={{ duration: 1, ease: [0.22, 1, 0.36, 1] }} />
+      <motion.div className="h-full rounded-full bg-brand" initial={{ width: 0 }} animate={{ width: `${pct}%` }} transition={{ duration: 1, ease: [0.22, 1, 0.36, 1] }} />
     </div>
   );
 }
@@ -117,59 +118,72 @@ export function DealStatusChip({ s }: { s: DealStatus }) {
   return <Badge tone={tone}>{label}</Badge>;
 }
 
-export function DealsPipeline({ by, recent }: { by: Record<DealStatus, number>; recent: DealItem[] }) {
-  const { t, num, L, money } = usePrefs();
+export function DealsDonut({ by }: { by: Record<DealStatus, number> }) {
+  const { t, num, L } = usePrefs();
   const meta = useMeta();
   const parts = ORDER.filter((s) => (by[s] ?? 0) > 0);
   const total = parts.reduce((a, s) => a + by[s], 0);
+  const R = 42, C = 2 * Math.PI * R;
+  let offset = 0;
   return (
-    <section className={cn(card, 'p-5 sm:p-6')} aria-labelledby="pipe-h">
-      <div className="flex items-center justify-between gap-3">
-        <h2 id="pipe-h" className="text-lg font-bold">{t('مسار الصفقات', 'Deals pipeline')}</h2>
-        <Link to="/app/deals" className="inline-flex items-center gap-1 text-sm font-semibold text-brand-text hover:underline">{t('كل الصفقات', 'All deals')}<ArrowRight className="size-4 rtl:rotate-180" /></Link>
-      </div>
+    <section className={cn(card, 'flex flex-col p-5 sm:p-6')} aria-labelledby="donut-h">
+      <h2 id="donut-h" className="text-lg font-semibold">{t('حالة الصفقات', 'Deals by status')}</h2>
       {total === 0 ? (
-        <p className="mt-4 rounded-2xl bg-surface-2 p-4 text-sm text-muted">{t('لا توجد صفقات بعد. ابدأ محادثة مع مالك عقار لتبدأ أول صفقة.', 'No deals yet. Start a chat with a property owner to open your first deal.')}</p>
+        <p className="mt-4 rounded-lg bg-surface-2 p-4 text-sm text-muted">{t('لا توجد صفقات بعد. ابدأ محادثة مع مالك عقار لتبدأ أول صفقة.', 'No deals yet. Start a chat with a property owner to open your first deal.')}</p>
       ) : (
         <>
-          <div className="mt-4 flex h-5 gap-1 overflow-hidden rounded-full" role="img" aria-label={parts.map((s) => `${L(meta.dealStatuses.find((x) => x.id === s))}: ${num(by[s])}`).join(', ')}>
-            {parts.map((s, i) => (
-              <motion.div key={s} title={`${L(meta.dealStatuses.find((x) => x.id === s))}: ${by[s]}`}
-                className={cn('h-full min-w-2 first:rounded-s-full last:rounded-e-full', s !== 'completed' && s !== 'cancelled' && 'hatch')}
-                style={{ backgroundColor: shade(s) }}
-                initial={{ flexGrow: 0 }} animate={{ flexGrow: by[s] }} transition={{ delay: 0.1 * i, duration: 0.9, ease: [0.22, 1, 0.36, 1] }} />
-            ))}
+          <div className="relative mx-auto mt-4 size-44">
+            <svg viewBox="0 0 100 100" className="size-full -rotate-90" role="img" aria-label={parts.map((s) => `${L(meta.dealStatuses.find((x) => x.id === s))}: ${num(by[s])}`).join(', ')}>
+              <circle cx="50" cy="50" r={R} fill="none" stroke="var(--line)" strokeWidth="11" />
+              {parts.map((s) => {
+                const len = (by[s] / total) * C;
+                const el = <motion.circle key={s} cx="50" cy="50" r={R} fill="none" stroke={shade(s)} strokeWidth="11" strokeDasharray={`${Math.max(len - 1, 1)} ${C}`} strokeDashoffset={-offset} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.6 }} />;
+                offset += len;
+                return el;
+              })}
+            </svg>
+            <div className="absolute inset-0 grid place-content-center text-center"><p className="num text-3xl font-bold">{num(total)}</p><p className="text-xs text-muted">{t('صفقة', 'deals')}</p></div>
           </div>
-          <ul className="mt-4 flex flex-wrap gap-x-6 gap-y-2">
+          <ul className="mt-5 space-y-2">
             {parts.map((s) => (
               <li key={s} className="flex items-center gap-2 text-sm">
-                <span className="size-3 shrink-0 rounded-full border border-line" style={{ backgroundColor: shade(s) }} />
-                <span className="text-muted">{L(meta.dealStatuses.find((x) => x.id === s))}</span>
-                <span className="num font-semibold">{num(by[s])}</span>
+                <span className="size-3 shrink-0 rounded-sm" style={{ backgroundColor: shade(s) }} />
+                <span className="flex-1 text-muted">{L(meta.dealStatuses.find((x) => x.id === s))}</span>
+                <span className="num font-bold">{num(by[s])}</span>
               </li>
             ))}
           </ul>
         </>
       )}
-      {recent.length > 0 && (
-        <div className="mt-6 border-t border-line pt-4">
-          <h3 className="mb-2 text-sm font-semibold text-muted">{t('آخر الصفقات', 'Recent deals')}</h3>
-          <ul className="space-y-1">
-            {recent.map((d) => (
-              <li key={d.id}>
-                <Link to={`/app/deals/${d.id}`} className="flex items-center gap-3 rounded-2xl p-2 transition-colors hover:bg-surface-2">
-                  <div className="size-12 shrink-0 overflow-hidden rounded-xl bg-surface-2"><PropertyImage src={d.property.cover} alt="" /></div>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold">{d.property.title}</p>
-                    <p className="truncate text-xs text-muted">{d.other.name} · <span className="num">{money(d.agreedPrice)}</span></p>
-                  </div>
-                  <DealStatusChip s={d.status} />
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
+    </section>
+  );
+}
+
+export function RecentDeals({ recent }: { recent: DealItem[] }) {
+  const { t, money } = usePrefs();
+  return (
+    <section className={card} aria-labelledby="recent-h">
+      <div className="flex items-center justify-between gap-3 border-b border-line p-5">
+        <h2 id="recent-h" className="text-lg font-semibold">{t('آخر الصفقات', 'Recent deals')}</h2>
+        <Link to="/app/deals" className="inline-flex items-center gap-1 text-sm font-semibold text-brand-text hover:underline">{t('كل الصفقات', 'All deals')}<ArrowRight className="size-4 rtl:rotate-180" /></Link>
+      </div>
+      {recent.length ? (
+        <ul className="divide-y divide-line">
+          {recent.map((d) => (
+            <li key={d.id}>
+              <Link to={`/app/deals/${d.id}`} className="flex items-center gap-3 px-5 py-3 transition-colors hover:bg-surface-2">
+                <div className="size-12 shrink-0 overflow-hidden rounded-lg bg-surface-2"><PropertyImage src={d.property.cover} alt="" /></div>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-semibold"><ListingTitle p={d.property} /></p>
+                  <p className="truncate text-xs text-muted">{d.other.name}</p>
+                </div>
+                <span className="num hidden text-sm font-bold sm:block">{money(d.agreedPrice)}</span>
+                <DealStatusChip s={d.status} />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : <p className="p-5 text-sm text-muted">{t('لا توجد صفقات بعد.', 'No deals yet.')}</p>}
     </section>
   );
 }
@@ -189,7 +203,7 @@ export function ActionsList({ items }: { items: DashboardData['actions'] }) {
   };
   return (
     <section className={cn(card, 'p-5 sm:p-6')} aria-labelledby="act-h">
-      <h2 id="act-h" className="text-lg font-bold">{t('يحتاج إجراءك', 'Needs your action')}</h2>
+      <h2 id="act-h" className="text-lg font-semibold">{t('يحتاج إجراءك', 'Needs your action')}</h2>
       {items.length === 0 ? (
         <div className="mt-4 flex flex-col items-center gap-2 rounded-2xl bg-surface-2 px-4 py-8 text-center">
           <span className="grid size-12 place-items-center rounded-2xl bg-brand-soft text-brand-text"><CheckCircle2 className="size-6" /></span>
@@ -206,7 +220,7 @@ export function ActionsList({ items }: { items: DashboardData['actions'] }) {
                   <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-brand text-on-brand">{x.icon}</span>
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-semibold leading-snug">{x.title}</p>
-                    <p className="truncate text-xs text-muted">{a.propertyTitle}</p>
+                    <p className="truncate text-xs text-muted"><ListingTitle p={a.property ?? { title: a.propertyTitle }} /></p>
                     <p className="mt-0.5 text-xs font-semibold text-brand-text">{x.cta}</p>
                   </div>
                   <ArrowRight className="size-4 shrink-0 text-muted transition-transform group-hover:translate-x-0.5 rtl:rotate-180 rtl:group-hover:-translate-x-0.5" />
@@ -226,7 +240,7 @@ export function LeadsTable({ items }: { items: DashboardData['leads'] }) {
   return (
     <section className={cn(card, 'p-5 sm:p-6')} aria-labelledby="leads-h">
       <div className="flex items-center justify-between gap-3">
-        <h2 id="leads-h" className="text-lg font-bold">{t('العملاء المحتملون', 'Leads')}</h2>
+        <h2 id="leads-h" className="text-lg font-semibold">{t('العملاء المحتملون', 'Leads')}</h2>
         <Link to="/app/messages" className="inline-flex items-center gap-1 text-sm font-semibold text-brand-text hover:underline">{t('كل الرسائل', 'All messages')}<ArrowRight className="size-4 rtl:rotate-180" /></Link>
       </div>
       {items.length === 0 ? (
@@ -246,7 +260,7 @@ export function LeadsTable({ items }: { items: DashboardData['leads'] }) {
                     <span className={cn('truncate text-sm', l.unread ? 'font-bold' : 'font-semibold')}>{l.name}</span>
                     <span className="ms-auto shrink-0 whitespace-nowrap text-xs text-muted md:hidden">{ago(l.at)}</span>
                   </div>
-                  <span role="cell" className="truncate text-xs font-medium text-brand-text md:text-sm md:text-ink">{l.property.title}</span>
+                  <span role="cell" className="truncate text-xs font-medium text-brand-text md:text-sm md:text-ink"><ListingTitle p={l.property} /></span>
                   <span role="cell" className={cn('line-clamp-2 text-xs md:line-clamp-1 md:text-sm', l.unread ? 'font-semibold text-ink' : 'text-muted')}>{l.lastMessage ?? '—'}</span>
                   <span role="cell" className="hidden text-end text-xs text-muted md:block">{ago(l.at)}</span>
                 </Link>
@@ -278,7 +292,7 @@ export function CalendarCard({ deals }: { deals: DealItem[] }) {
   return (
     <section className={cn(card, 'p-5 sm:p-6')} aria-labelledby="cal-h">
       <div className="flex items-center justify-between gap-3">
-        <h2 id="cal-h" className="flex items-center gap-2 text-lg font-bold"><CalendarDays className="size-5 text-brand-text" />{date(now, { month: 'long', year: 'numeric', calendar: 'gregory' })}</h2>
+        <h2 id="cal-h" className="flex items-center gap-2 text-lg font-semibold"><CalendarDays className="size-5 text-brand-text" />{date(now, { month: 'long', year: 'numeric', calendar: 'gregory' })}</h2>
       </div>
       <div className="mt-4 grid grid-cols-7 gap-y-1 text-center" role="grid" aria-label={date(now, { month: 'long', year: 'numeric', calendar: 'gregory' })}>
         {names.map((n, i) => <div key={i} role="columnheader" className="pb-2 text-xs font-semibold text-muted">{n}</div>)}
@@ -308,7 +322,7 @@ export function TopPropertyCard({ p }: { p: NonNullable<DashboardData['topProper
         <Badge tone="solid" className="self-start"><Star className="size-3.5" />{t('الأعلى مشاهدة', 'Most viewed')}</Badge>
         <div>
           <p className="text-xs text-white/75">{nameOf(meta.districts, p.district, lang)}</p>
-          <h3 className="mt-1 line-clamp-2 text-xl font-bold leading-snug">{p.title}</h3>
+          <h3 className="mt-1 line-clamp-2 text-xl font-bold leading-snug"><ListingTitle p={p} /></h3>
           <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
             <span className="num font-bold">{money(p.price)}</span>
             <span className="inline-flex items-center gap-1.5 text-white/85"><Eye className="size-4" /><span className="num">{num(p.viewsCount)}</span> {t('مشاهدة', 'views')}</span>

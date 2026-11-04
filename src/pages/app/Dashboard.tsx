@@ -1,15 +1,43 @@
 // لوحة التحكم /app — مؤشرات، منحنى المشاهدات، المهام، مسار الصفقات، العملاء، التقويم
+import { Link } from 'react-router-dom';
+import { ListingTitle } from '@/components/ListingTitle';
 import { motion } from 'motion/react';
-import { AlertCircle, ArrowRight, Eye, Handshake, Heart, Home, MessageSquare, Plus, Search, ShieldCheck, Trophy } from 'lucide-react';
+import type { Auction } from '@/components/auctions';
+import { AlertCircle, ArrowRight, Eye, Gavel, Handshake, Heart, Home, MessageSquare, Plus, Search, ShieldCheck, Trophy } from 'lucide-react';
 import { LinkButton, Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/misc';
 import { AreaChart } from '@/components/dashboard/charts';
-import { ActionsList, BigNum, CalendarCard, DealsPipeline, KpiCard, LeadsTable, MiniMeter, TopPropertyCard, ViewsKpi, card, type DashboardData } from '@/components/dashboard/widgets';
+import { ActionsList, BigNum, CalendarCard, DealsDonut, KpiCard, RecentDeals, LeadsTable, MiniMeter, TopPropertyCard, ViewsKpi, card, type DashboardData } from '@/components/dashboard/widgets';
 import { usePrefs } from '@/providers/prefs';
 import { useAuth } from '@/providers/auth';
 import { useApi } from '@/lib/useApi';
 import { errText } from '@/lib/api';
 import { cn } from '@/lib/utils';
+
+function MyAuctionsCard() {
+  const { t, money, num } = usePrefs();
+  const { data } = useApi<{ owned: Auction[]; bidding: Auction[] }>('/auctions/mine');
+  const rows = [...(data?.owned ?? []), ...(data?.bidding ?? [])].filter((a) => a.status === 'live').slice(0, 4);
+  return (
+    <section className={card} aria-labelledby="auc-h">
+      <div className="flex items-center justify-between gap-3 border-b border-line p-5">
+        <h2 id="auc-h" className="flex items-center gap-2 text-lg font-semibold"><Gavel className="size-5 text-brand-text" />{t('مزاداتي الجارية', 'My live auctions')}</h2>
+        <Link to="/app/auctions" className="inline-flex items-center gap-1 text-sm font-semibold text-brand-text hover:underline">{t('الكل', 'All')}<ArrowRight className="size-4 rtl:rotate-180" /></Link>
+      </div>
+      {rows.length ? (
+        <ul className="divide-y divide-line">
+          {rows.map((a) => (
+            <li key={a.id}><Link to={`/auctions/${a.id}`} className="flex flex-wrap items-center gap-4 px-5 py-3 transition-colors hover:bg-surface-2">
+              <p className="min-w-40 flex-1 truncate text-sm font-semibold"><ListingTitle p={a.property} /></p>
+              <p className="text-sm text-muted"><span className="num font-semibold text-ink">{num(a.bidsCount)}</span> {t('مزايدة', 'bids')}</p>
+              <p className="num font-bold text-brand-text">{money(a.currentPrice)}</p>
+            </Link></li>
+          ))}
+        </ul>
+      ) : <p className="p-5 text-sm text-muted">{t('لا توجد مزادات جارية لك الآن.', 'You have no live auctions right now.')}</p>}
+    </section>
+  );
+}
 
 function DashSkeleton() {
   return (
@@ -31,12 +59,12 @@ export default function Dashboard() {
   const lim = me?.limits;
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
+    <div className="mx-auto max-w-[96rem] space-y-6">
       {/* الترحيب + إجراءان سريعان */}
       <motion.header initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-brand-text rtl:tracking-normal">{date(new Date(), { weekday: 'long', day: 'numeric', month: 'long', calendar: 'gregory' })}</p>
-          <h1 className="mt-2 text-3xl font-bold tracking-tight md:text-5xl">{me ? t(me.welcome.ar, me.welcome.en) : t('مرحباً', 'Welcome')}</h1>
+          <p className="text-sm font-medium text-muted">{date(new Date(), { weekday: 'long', day: 'numeric', month: 'long', calendar: 'gregory' })}</p>
+          <h1 className="mt-1 text-2xl font-semibold md:text-3xl">{me ? t(me.welcome.ar, me.welcome.en) : t('مرحباً', 'Welcome')}</h1>
           <p className="mt-2 text-muted">{t('هذه نظرة سريعة على أداء عقاراتك وصفقاتك.', 'A quick look at how your listings and deals are doing.')}</p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -103,7 +131,7 @@ export default function Dashboard() {
             <motion.section initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} className={cn(card, 'p-5 sm:p-6 lg:col-span-2')} aria-labelledby="perf-h">
               <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
                 <div>
-                  <h2 id="perf-h" className="text-lg font-bold">{t('أداء إعلاناتك', 'Listing performance')}</h2>
+                  <h2 id="perf-h" className="text-lg font-semibold">{t('أداء إعلاناتك', 'Listing performance')}</h2>
                   <p className="text-sm text-muted">{t('المشاهدات اليومية لآخر 30 يوماً', 'Daily views over the last 30 days')}</p>
                 </div>
                 <p className="text-end"><span className="num text-2xl font-bold">{num(k.views30d)}</span> <span className="text-sm text-muted">{t('مشاهدة', 'views')}</span></p>
@@ -123,12 +151,17 @@ export default function Dashboard() {
           </div>
 
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-3 [&>*]:min-w-0">
-            <ActionsList items={data.actions} />
-            <div className="lg:col-span-2"><DealsPipeline by={data.dealsByStatus} recent={data.recentDeals} /></div>
+            <div className="lg:col-span-2"><RecentDeals recent={data.recentDeals} /></div>
+            <DealsDonut by={data.dealsByStatus} />
           </div>
 
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-3 [&>*]:min-w-0">
             <div className="lg:col-span-2"><LeadsTable items={data.leads} /></div>
+            <ActionsList items={data.actions} />
+          </div>
+
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-3 [&>*]:min-w-0">
+            <div className="lg:col-span-2"><MyAuctionsCard /></div>
             <CalendarCard deals={data.recentDeals} />
           </div>
         </>

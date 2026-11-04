@@ -8,7 +8,7 @@ import { AlertCircle, ArrowRight, Check, KeyRound, Lock, Save, TrendingUp, Tag }
 import { Button, buttonStyles } from '@/components/ui/button';
 import { Field, Input, Select, Textarea } from '@/components/ui/field';
 import { Chip, Skeleton } from '@/components/ui/misc';
-import { PropertyFlipCard } from '@/components/PropertyCard';
+import { PropertyCard } from '@/components/PropertyCard';
 import { PhotoUploader, MAX_IMAGES, type Img } from '@/components/dashboard/PhotoUploader';
 import { usePrefs } from '@/providers/prefs';
 import { useMeta } from '@/providers/meta';
@@ -201,7 +201,7 @@ export default function PropertyForm() {
   return (
     <div className="mx-auto max-w-6xl">
       <header className="mb-6">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-brand-text rtl:tracking-normal">{editing ? t('تعديل إعلان', 'Edit listing') : t('إعلان جديد', 'New listing')}</p>
+        <p className="text-base font-semibold uppercase tracking-[0.18em] text-brand-text rtl:tracking-normal">{editing ? t('تعديل إعلان', 'Edit listing') : t('إعلان جديد', 'New listing')}</p>
         <h1 className="mt-2 text-3xl font-bold tracking-tight md:text-5xl">{editing ? t('تعديل العقار', 'Edit property') : t('أضف عقارك', 'List your property')}</h1>
       </header>
 
@@ -358,7 +358,7 @@ export default function PropertyForm() {
         {/* المعاينة الحيّة */}
         <aside className="hidden lg:sticky lg:top-24 lg:block" aria-label={t('معاينة الإعلان', 'Listing preview')}>
           <p className="mb-3 text-center text-xs font-semibold uppercase tracking-[0.18em] text-muted rtl:tracking-normal">{t('معاينة حيّة', 'Live preview')}</p>
-          <PropertyFlipCard p={preview} />
+          <PropertyCard p={preview} />
           <p className="mt-3 text-center text-xs text-muted">{t('مرّر على البطاقة لقلبها', 'Hover the card to flip it')}</p>
         </aside>
       </div>

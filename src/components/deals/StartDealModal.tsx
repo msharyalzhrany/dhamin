@@ -1,5 +1,6 @@
 // نافذة "ابدأ صفقة": السعر المتفق عليه (+ المدة للإيجار، + المبلغ للاستثمار) ثم POST /deals
 import { useEffect, useState } from 'react';
+import { ListingTitle } from '@/components/ListingTitle';
 import { Link } from 'react-router-dom';
 import { Handshake, Info } from 'lucide-react';
 import { Modal, Skeleton } from '@/components/ui/misc';
@@ -76,7 +77,7 @@ export function StartDealModal({ open, onClose, conversationId, propertyId, onCr
         {loading || !prop ? <div className="space-y-3"><Skeleton className="h-12" /><Skeleton className="h-12" /></div> : (
           <>
             <div className="rounded-2xl bg-surface-2 p-4 text-sm">
-              <p className="font-semibold">{prop.title}</p>
+              <p className="font-semibold"><ListingTitle p={prop} /></p>
               <p className="mt-1 text-muted">
                 {t('سعر الإعلان:', 'Listed at:')} <span className="num font-semibold text-ink">{money(prop.price)}</span>
                 {kind === 'invest' && inv && <> · {t('المتبقي', 'Remaining')} <span className="num font-semibold text-ink">{money(remaining)}</span> · {t('الحد الأدنى', 'Min')} <span className="num font-semibold text-ink">{money(inv.minInvestment)}</span></>}

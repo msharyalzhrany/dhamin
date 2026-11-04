@@ -90,7 +90,7 @@ export function PhotoUploader({ images, onChange }: { images: Img[]; onChange: (
               <motion.li key={img.id} layout initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.9 }}
                 className="relative overflow-hidden rounded-2xl border border-line bg-surface-2">
                 <div className="aspect-[4/3]"><img src={img.preview} alt={t(`صورة ${num(i + 1)}`, `Photo ${num(i + 1)}`)} className="size-full object-cover" /></div>
-                {i === 0 && <span className="absolute start-2 top-2 inline-flex items-center gap-1 rounded-full bg-brand px-2 py-0.5 text-[0.7rem] font-bold text-on-brand"><Star className="size-3" />{t('الغلاف', 'Cover')}</span>}
+                {i === 0 && <span className="absolute start-2 top-2 inline-flex items-center gap-1 rounded-full bg-brand px-2 py-0.5 text-xs font-bold text-on-brand"><Star className="size-3" />{t('الغلاف', 'Cover')}</span>}
                 <button type="button" onClick={() => remove(img.id)} aria-label={t('حذف الصورة', 'Remove photo')} className="absolute end-2 top-2 grid size-9 place-items-center rounded-full bg-deep/80 text-white backdrop-blur hover:bg-deep"><X className="size-4" /></button>
                 <div className="absolute inset-x-0 bottom-0 flex items-center justify-between bg-gradient-to-t from-deep/80 to-transparent p-2">
                   <button type="button" disabled={i === 0} onClick={() => move(i, -1)} aria-label={t('تحريك للأمام', 'Move earlier')} className="grid size-9 place-items-center rounded-full bg-surface/90 text-ink disabled:opacity-40"><ChevronRight className="size-4 ltr:rotate-180" /></button>

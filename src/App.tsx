@@ -10,7 +10,11 @@ const Properties = lazy(() => import('@/pages/Properties'));
 const PropertyDetail = lazy(() => import('@/pages/PropertyDetail'));
 const Invest = lazy(() => import('@/pages/Invest'));
 const Auctions = lazy(() => import('@/pages/Auctions'));
+const Consult = lazy(() => import('@/pages/Consult'));
+const AuctionDetail = lazy(() => import('@/pages/AuctionDetail'));
 const Brand = lazy(() => import('@/pages/Brand'));
+const Privacy = lazy(() => import('@/pages/Legal').then((m) => ({ default: m.Privacy })));
+const Disclaimer = lazy(() => import('@/pages/Legal').then((m) => ({ default: m.Disclaimer })));
 const NotFound = lazy(() => import('@/pages/NotFound'));
 const Login = lazy(() => import('@/pages/Auth').then((m) => ({ default: m.Login })));
 const Signup = lazy(() => import('@/pages/Auth').then((m) => ({ default: m.Signup })));
@@ -24,7 +28,11 @@ const DealRoom = lazy(() => import('@/pages/app/DealRoom'));
 const Favorites = lazy(() => import('@/pages/app/Favorites'));
 const Profile = lazy(() => import('@/pages/app/Profile'));
 const Admin = lazy(() => import('@/pages/app/Admin'));
+const MyAuctions = lazy(() => import('@/pages/app/MyAuctions'));
 const Support = lazy(() => import('@/pages/app/Support'));
+const Consultations = lazy(() => import('@/pages/app/Consultations'));
+const AdvisorApply = lazy(() => import('@/pages/app/AdvisorApply'));
+const ConsultRoom = lazy(() => import('@/pages/app/ConsultRoom'));
 
 export default function App() {
   return (
@@ -39,7 +47,11 @@ export default function App() {
             <Route path="properties/:id" element={<PropertyDetail />} />
             <Route path="invest" element={<Invest />} />
             <Route path="auctions" element={<Auctions />} />
+            <Route path="auctions/:id" element={<AuctionDetail />} />
+            <Route path="consult" element={<Consult />} />
             <Route path="brand" element={<Brand />} />
+            <Route path="privacy" element={<Privacy />} />
+            <Route path="disclaimer" element={<Disclaimer />} />
           </Route>
           <Route path="login" element={<Login />} />
           <Route path="signup" element={<Signup />} />
@@ -56,6 +68,10 @@ export default function App() {
             <Route path="deals/:id" element={<DealRoom />} />
             <Route path="favorites" element={<Favorites />} />
             <Route path="profile" element={<Profile />} />
+            <Route path="auctions" element={<MyAuctions />} />
+            <Route path="consult" element={<Consultations />} />
+            <Route path="consult/apply" element={<AdvisorApply />} />
+            <Route path="consult/:id" element={<ConsultRoom />} />
             <Route path="support" element={<Support />} />
             <Route path="admin" element={<Admin />} />
           </Route>

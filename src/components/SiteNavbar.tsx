@@ -2,9 +2,9 @@
 // عربي/إنجليزي، RTL، ألوان الهوية، وزر الدخول/اللوحة حسب حالة المستخدم.
 import { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { AnimatePresence, motion } from 'motion/react';
-import { ChevronDown, LayoutDashboard, LogOut, Menu, Plus, X } from 'lucide-react';
-import { FaInstagram, FaLinkedin, FaWhatsapp, FaXTwitter, FaYoutube } from 'react-icons/fa6';
+import { AnimatePresence, motion, useScroll } from 'motion/react';
+import { ArrowLeft, ArrowRight, ChevronDown, LayoutDashboard, LogOut, Menu, Phone, X } from 'lucide-react';
+import { CONTACT } from '@/lib/contact';
 import { Logo } from '@/components/Logo';
 import { Avatar } from '@/components/Avatar';
 import { DisplayMenu, LangSwitch } from '@/components/PrefsMenu';
@@ -16,7 +16,7 @@ import { cn } from '@/lib/utils';
 
 type Auth = 'guest' | 'user'; // guest = يظهر لغير المسجّل فقط، user = للمسجّل فقط
 type MenuLink = { ar: string; en: string; to: string; badge?: { ar: string; en: string }; auth?: Auth };
-type Mega = { id: string; ar: string; en: string; cols: { ar: string; en: string; links: MenuLink[]; auth?: Auth }[]; footer?: MenuLink[]; socials?: boolean };
+type Mega = { id: string; ar: string; en: string; cols: { ar: string; en: string; links: MenuLink[]; auth?: Auth }[] };
 
 const MEGA: Mega[] = [
   {
@@ -27,6 +27,7 @@ const MEGA: Mega[] = [
         { ar: 'عقارات للإيجار', en: 'For rent', to: '/properties?listingType=rent' },
         { ar: 'فرص استثمارية', en: 'Investment', to: '/invest' },
         { ar: 'كل العقارات', en: 'All properties', to: '/properties' },
+        { ar: 'أضف عقارك', en: 'List your property', to: '/app/properties/new' },
       ] },
       { ar: 'حسب النوع', en: 'By type', links: [
         { ar: 'فلل', en: 'Villas', to: '/properties?propertyType=villa' },
@@ -42,14 +43,13 @@ const MEGA: Mega[] = [
         { ar: 'أبحر الشمالية', en: 'Obhur North', to: '/properties?district=obhur-north' },
       ] },
     ],
-    footer: [{ ar: 'أضف عقارك', en: 'List your property', to: '/app/properties/new' }],
   },
   {
     id: 'invest', ar: 'الاستثمار', en: 'Investing',
     cols: [
       { ar: 'فرص', en: 'Opportunities', links: [
         { ar: 'الفرص الاستثمارية', en: 'Investment opportunities', to: '/invest' },
-        { ar: 'المزادات', en: 'Auctions', to: '/auctions', badge: { ar: 'قريباً', en: 'Soon' } },
+        { ar: 'المزادات', en: 'Auctions', to: '/auctions' },
       ] },
       { ar: 'أدوات', en: 'Tools', links: [
         { ar: 'محاكي العائد', en: 'Return simulator', to: '/invest#simulator' },
@@ -70,6 +70,11 @@ const MEGA: Mega[] = [
         { ar: 'العقد والتوقيع الإلكتروني', en: 'Contract & e-signature', to: '/#trust' },
         { ar: 'الأسئلة الشائعة', en: 'FAQ', to: '/#faq' },
       ] },
+      { ar: 'الاستشارات', en: 'Consulting', links: [
+        { ar: 'استشر مستشاراً مرخّصاً', en: 'Ask a licensed advisor', to: '/consult' },
+        { ar: 'انضم كمستشار', en: 'Join as an advisor', to: '/signup?role=advisor', auth: 'guest' },
+        { ar: 'انضم كمستشار', en: 'Join as an advisor', to: '/app/consult/apply', auth: 'user' },
+      ] },
       { ar: 'الدعم', en: 'Support', links: [
         { ar: 'تواصل مع الدعم', en: 'Contact support', to: '/app/support' },
         { ar: 'المساعد الذكي', en: 'AI assistant', to: '/#faq' },
@@ -86,14 +91,9 @@ const MEGA: Mega[] = [
         { ar: 'المفضلة', en: 'Favorites', to: '/app/favorites' },
       ] },
     ],
-    socials: true,
   },
 ];
 
-const SOCIALS = [
-  { label: 'X', icon: FaXTwitter }, { label: 'Instagram', icon: FaInstagram }, { label: 'LinkedIn', icon: FaLinkedin },
-  { label: 'YouTube', icon: FaYoutube }, { label: 'WhatsApp', icon: FaWhatsapp },
-];
 
 export function SiteNavbar() {
   const { t, lang } = usePrefs();
@@ -101,31 +101,37 @@ export function SiteNavbar() {
   const nav = useNavigate();
   const loc = useLocation();
   const [open, setOpen] = useState<string | null>(null);
+  const [section, setSection] = useState<string | null>(null); // القسم المفتوح داخل القائمة
   const [mobile, setMobile] = useState(false);
   const [userMenu, setUserMenu] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const [pastHero, setPastHero] = useState(false);
+  const { scrollYProgress } = useScroll();
   const show = (a?: Auth) => !a || (a === 'user') === !!user;
   const megaFor = (m: Mega): Mega => ({ ...m, cols: m.cols.filter((c) => show(c.auth)).map((c) => ({ ...c, links: c.links.filter((l) => show(l.auth)) })).filter((c) => c.links.length) });
 
   useEffect(() => { setOpen(null); setMobile(false); setUserMenu(false); }, [loc.pathname, loc.search, loc.hash]);
+  useEffect(() => setSection(null), [open]);
   useEffect(() => {
-    const fn = () => { setScrolled(window.scrollY > 24); setPastHero(window.scrollY > window.innerHeight * 0.8); };
+    const fn = () => { setScrolled(window.scrollY > 24); };
     fn();
     window.addEventListener('scroll', fn, { passive: true });
     return () => window.removeEventListener('scroll', fn);
   }, []);
 
-    const glass = loc.pathname === '/' && !pastHero;
-    const rowBtn = 'flex items-center gap-1 rounded-md px-3.5 py-2 text-[14px] font-medium transition-colors';
+    const toContact = () => { setMobile(false); document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' }); };
+    const clear = !scrolled && !mobile; // شفاف في أعلى الصفحة
+    const light = clear && ['/', '/properties', '/invest', '/auctions', '/consult'].includes(loc.pathname); // نص أبيض فوق الفيديو ورؤوس الصفحات الغامقة
+    const rowBtn = 'relative flex items-center gap-1 px-4 py-2 text-base font-medium transition-colors';
+    const Arrow = lang === 'ar' ? ArrowLeft : ArrowRight;
 
   return (
-    <header className={cn('fixed inset-x-0 top-0 z-50 flex justify-center border-b transition-all duration-300', glass ? 'dark border-white/25 bg-black/35 backdrop-blur-xl [&_nav_a]:!text-white [&_nav_button]:!text-white' : 'border-line bg-surface/95 shadow-md backdrop-blur-md')}>
-      <div className="w-full max-w-7xl" onMouseLeave={() => setOpen(null)}>
+    <header className={cn('fixed inset-x-0 top-0 z-50 border-b transition-all duration-300', clear ? 'border-transparent bg-transparent' : 'border-line bg-surface shadow-md', light && 'bg-gradient-to-b from-black/55 to-transparent')}>
+      <div onMouseLeave={() => setOpen(null)} className="relative mx-auto w-full max-w-[90rem]">
+        <motion.span aria-hidden style={{ scaleX: scrollYProgress }} className={cn('absolute inset-x-0 -bottom-px h-0.5 origin-left bg-accent rtl:origin-right', clear && 'hidden')} />
         <motion.div layout transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
           className="text-ink">
-          <div className="flex items-center justify-between gap-4 px-4 py-3 sm:px-6">
-            <Link to="/" className="shrink-0" aria-label={t('ضامن — الرئيسية', 'Dhamin — Home')}><Logo markClass="size-9" /></Link>
+          <div className="flex items-center justify-between gap-4 px-4 py-2.5 sm:px-8">
+            <Link to="/" className="shrink-0" aria-label={t('ضامن — الرئيسية', 'Dhamin — Home')}><Logo className={cn('h-14', light ? 'text-white' : 'text-ink')} /></Link>
 
             <nav className="hidden items-center gap-1 lg:flex" aria-label="main">
               {MEGA.map((m) => {
@@ -134,50 +140,58 @@ export function SiteNavbar() {
                 return (
                   <div key={m.id} className="relative" onMouseEnter={() => setOpen(m.id)} onMouseLeave={() => setOpen(null)}>
                     <button onClick={() => setOpen((c) => (c === m.id ? null : m.id))} aria-expanded={isOpen}
-                      className={cn(rowBtn, isOpen ? 'bg-surface-2' : 'text-muted hover:bg-surface-2 hover:text-ink')}>
-                      {lang === 'ar' ? m.ar : m.en}
-                      <ChevronDown className={cn('size-4 transition-transform duration-300', isOpen && 'rotate-180')} />
+                      className={cn(rowBtn, light ? 'text-white hover:text-white/80' : isOpen ? 'text-brand-text' : 'text-ink hover:text-brand-text')}>
+                      {isOpen && <motion.span layoutId="nav-pill" className="absolute inset-x-3 -bottom-0.5 h-0.5 bg-accent" transition={{ type: 'spring', damping: 30, stiffness: 380 }} />}
+                      <span className="relative">{lang === 'ar' ? m.ar : m.en}</span>
+                      <ChevronDown className={cn('relative size-4 transition-transform duration-300', isOpen && 'rotate-180')} />
                     </button>
                     <AnimatePresence>
                       {isOpen && (
                         <motion.div initial={{ opacity: 0, y: -6, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -6, scale: 0.97 }} transition={{ duration: 0.15 }}
-                          className="absolute start-1/2 top-full z-30 mt-2 max-h-[75vh] w-60 -translate-x-1/2 overflow-y-auto rounded-2xl border border-line bg-surface p-1.5 text-ink shadow-card before:absolute before:inset-x-0 before:-top-3 before:h-3 before:content-[''] rtl:translate-x-1/2">
-                          {mm.cols.map((col, ci) => (
-                            <div key={col.en + ci} className={cn(ci > 0 && 'mt-1 border-t border-line pt-1')}>
-                              <p className="px-3 pb-1 pt-2 text-xs font-semibold text-muted">{lang === 'ar' ? col.ar : col.en}</p>
-                              {col.links.map((l) => (
-                                <Link key={l.to + l.en} to={l.to} className="flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm font-medium hover:bg-surface-2">
-                                  {lang === 'ar' ? l.ar : l.en}
-                                  {l.badge && <Badge tone="dark">{lang === 'ar' ? l.badge.ar : l.badge.en}</Badge>}
-                                </Link>
-                              ))}
-                            </div>
-                          ))}
-                          {mm.footer?.map((f) => (
-                            <Link key={f.to} to={f.to} className={buttonStyles('primary', 'sm', 'mt-2 w-full gap-2')}><Plus className="size-4" />{lang === 'ar' ? f.ar : f.en}</Link>
-                          ))}
-                          {mm.socials && (
-                            <div className="mt-1 flex items-center justify-center gap-4 border-t border-line px-3 pb-2 pt-3">
-                              {SOCIALS.map(({ label, icon: I }) => <a key={label} href="#" aria-label={label} className="text-muted hover:text-ink"><I className="size-[1.1rem]" /></a>)}
-                            </div>
-                          )}
+                          className="absolute start-1/2 top-full z-30 mt-3 max-h-[75vh] w-72 -translate-x-1/2 overflow-y-auto rounded-2xl border border-line bg-surface p-2 text-ink shadow-card before:absolute before:inset-x-0 before:-top-4 before:h-4 before:content-[''] rtl:translate-x-1/2">
+                          {mm.cols.map((col, ci) => {
+                            const key = col.en + ci;
+                            const expanded = section === key;
+                            return (
+                              <div key={key} className={cn(ci > 0 && 'border-t border-line')}>
+                                <button onClick={() => setSection(expanded ? null : key)} aria-expanded={expanded} className={cn('flex w-full items-center justify-between gap-3 rounded-xl px-3 py-3 text-start text-base font-semibold transition-colors hover:bg-brand-soft hover:text-brand-text', expanded && 'text-brand-text')}>
+                                  {lang === 'ar' ? col.ar : col.en}
+                                  <ChevronDown className={cn('size-4 shrink-0 transition-transform duration-300', expanded && 'rotate-180')} />
+                                </button>
+                                {expanded && (
+                                  <div className="pb-2">
+                                    {col.links.map((l) => (
+                                      <Link key={l.to + l.en} to={l.to} className="flex items-center justify-between gap-2 rounded-xl px-5 py-2 text-sm font-medium text-muted transition-colors hover:bg-brand-soft hover:text-brand-text">
+                                        {lang === 'ar' ? l.ar : l.en}
+                                        {l.badge && <Badge tone="dark">{lang === 'ar' ? l.badge.ar : l.badge.en}</Badge>}
+                                      </Link>
+                                    ))}
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          })}
                         </motion.div>
                       )}
                     </AnimatePresence>
                   </div>
                 );
               })}
-              <NavLink to="/auctions" className={({ isActive }) => cn(rowBtn, isActive ? 'bg-surface-2' : 'text-muted hover:bg-surface-2 hover:text-ink')}>
+              <NavLink to="/auctions" className={({ isActive }) => cn(rowBtn, light ? 'text-white hover:text-white/80' : isActive ? 'text-brand-text' : 'text-ink hover:text-brand-text')}>
                 {t('المزادات', 'Auctions')}
+              </NavLink>
+              <NavLink to="/consult" className={({ isActive }) => cn(rowBtn, light ? 'text-white hover:text-white/80' : isActive ? 'text-brand-text' : 'text-ink hover:text-brand-text')}>
+                {t('الاستشارات', 'Consulting')}
               </NavLink>
             </nav>
 
             <div className="hidden shrink-0 items-center gap-1.5 lg:flex">
-              <LangSwitch />
-              <DisplayMenu />
+              <button onClick={toContact} aria-label={t('تواصل معنا', 'Contact us')} className={cn('me-1 grid size-10 place-items-center rounded-full transition-colors', light ? 'text-white hover:bg-white/15' : 'text-ink hover:bg-surface-2')}><Phone className="size-5" /></button>
+              <LangSwitch dark={light} />
+              <DisplayMenu dark={light} />
               {user ? (
                 <div className="relative ms-1">
-                  <button onClick={() => setUserMenu((v) => !v)} className="flex items-center gap-2 rounded-full border border-line bg-surface-2 py-1 pe-3 ps-1 text-sm font-semibold hover:bg-line">
+                  <button onClick={() => setUserMenu((v) => !v)} className={cn('flex items-center gap-2 rounded-full border py-1 pe-3 ps-1 text-sm font-semibold transition-colors', light ? 'border-white/40 bg-transparent text-white hover:bg-white/10' : 'border-line bg-surface-2 hover:bg-line')}>
                     <Avatar name={user.name} src={me?.profile.avatarUrl} className="size-8" />
                     {user.name.split(' ')[0]}
                   </button>
@@ -193,14 +207,15 @@ export function SiteNavbar() {
                 </div>
               ) : (
                 <>
-                  <Link to="/login" className={buttonStyles('outline', 'sm', 'ms-1')}>{t('دخول', 'Sign in')}</Link>
-                  <Link to="/signup" className={buttonStyles('primary', 'sm')}>{t('ابدأ الآن', 'Get started')}</Link>
+                  <span aria-hidden className={cn('mx-1 h-6 w-px', light ? 'bg-white/40' : 'bg-line')} />
+                  <Link to="/login" className={buttonStyles('ghost', 'sm', light ? 'text-white hover:bg-white/15' : undefined)}>{t('دخول', 'Sign in')}</Link>
+                  <Link to="/signup" className={buttonStyles('ghost', 'sm', cn('group gap-2', light && 'text-white hover:bg-white/15'))}>{t('ابدأ الآن', 'Get started')}<Arrow className="size-4 transition-transform group-hover:-translate-x-0.5 ltr:group-hover:translate-x-0.5" /></Link>
                 </>
               )}
             </div>
 
-            <div className="flex items-center gap-1 lg:hidden">
-              <LangSwitch />
+            <div className={cn('flex items-center gap-1 lg:hidden', light && 'text-white')}>
+              <LangSwitch dark={light} />
               <button onClick={() => setMobile((v) => !v)} aria-label={t('القائمة', 'Menu')} aria-expanded={mobile} className="grid size-10 place-items-center rounded-full hover:bg-surface-2">
                 {mobile ? <X className="size-6" /> : <Menu className="size-6" />}
               </button>
@@ -228,7 +243,9 @@ export function SiteNavbar() {
                     </div>
                   ))}
                   <Link to="/auctions" className="rounded-xl px-3 py-3 text-base font-medium hover:bg-surface-2">{t('المزادات', 'Auctions')}</Link>
+                  <Link to="/consult" className="rounded-xl px-3 py-3 text-base font-medium hover:bg-surface-2">{t('الاستشارات', 'Consulting')}</Link>
                   <div className="mt-2 flex items-center justify-between border-t border-line pt-4"><span className="text-sm text-muted">{t('المظهر وحجم الخط', 'Appearance & text size')}</span><DisplayMenu /></div>
+                  <button onClick={toContact} className="mt-3 flex items-center gap-2 border-t border-line pt-4 text-start font-semibold"><Phone className="size-4" />{t('تواصل معنا', 'Contact us')}</button>
                   <div className="mt-3 flex flex-col gap-2 border-t border-line pt-4">
                     {user ? (
                       <>

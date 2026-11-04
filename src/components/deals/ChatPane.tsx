@@ -1,5 +1,6 @@
 // لوحة المحادثة: رأس العقار + شريط الصفقة + الرسائل (تحديث كل 3 ثوانٍ) + حقل الإرسال
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { ListingTitle } from '@/components/ListingTitle';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, ArrowUp, ExternalLink, Handshake, Lock } from 'lucide-react';
 import { motion } from 'motion/react';
@@ -153,7 +154,7 @@ export function ChatPane({ id, onBack, onActivity }: { id: string; onBack: () =>
         <div className="min-w-0 flex-1">
           <p className="truncate font-semibold leading-tight">{conv.other.name}</p>
           <Link to={`/properties/${conv.property.id}`} className="group flex items-center gap-1 text-xs text-muted hover:text-ink">
-            <span className="truncate">{conv.property.title}</span><ExternalLink className="size-3 shrink-0 opacity-60 group-hover:opacity-100" />
+            <span className="truncate"><ListingTitle p={conv.property} /></span><ExternalLink className="size-3 shrink-0 opacity-60 group-hover:opacity-100" />
           </Link>
         </div>
         <Avatar name={conv.other.name} src={conv.other.avatarUrl} className="hidden size-10 sm:grid" />
@@ -192,7 +193,7 @@ export function ChatPane({ id, onBack, onActivity }: { id: string; onBack: () =>
             <textarea id="chat-input" value={text} rows={1} placeholder={t('اكتب رسالتك…', 'Write your message…')}
               onChange={(e) => setText(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(); } }}
-              className={cn('block max-h-32 min-h-11 w-full resize-none rounded-2xl border bg-surface px-4 py-2.5 text-[0.95rem] outline-none transition focus:ring-4 focus:ring-brand/20', over ? 'border-ink' : 'border-line focus:border-brand')}
+              className={cn('block max-h-32 min-h-11 w-full resize-none rounded-2xl border bg-surface px-4 py-2.5 text-base outline-none transition focus:ring-4 focus:ring-brand/20', over ? 'border-ink' : 'border-line focus:border-brand')}
               style={{ height: `${Math.min(8, Math.max(2.75, 1.6 * (text.split('\n').length) + 1.1))}rem` }} />
           </div>
           <Button type="submit" size="icon" className="size-11 shrink-0" disabled={!text.trim() || over} aria-label={t('إرسال', 'Send')}>
@@ -218,8 +219,8 @@ function Bubble({ m, mine }: { m: Message; mine: boolean }) {
     <motion.div initial={{ opacity: 0, y: 8, scale: 0.98 }} animate={{ opacity: pending ? 0.7 : 1, y: 0, scale: 1 }} transition={{ duration: 0.2 }}
       className={cn('flex', mine ? 'justify-end' : 'justify-start')}>
       <div className={cn('max-w-[85%] rounded-2xl px-3.5 py-2 sm:max-w-[70%]', mine ? 'rounded-ee-md bg-brand text-on-brand' : 'rounded-es-md bg-surface-2 text-ink')}>
-        <p className="whitespace-pre-wrap break-words text-[0.95rem] leading-relaxed">{m.body}</p>
-        <p className={cn('num mt-0.5 text-end text-[0.68rem]', mine ? 'text-on-brand/70' : 'text-muted')}>{date(m.createdAt, { hour: 'numeric', minute: '2-digit' })}</p>
+        <p className="whitespace-pre-wrap break-words text-base leading-relaxed">{m.body}</p>
+        <p className={cn('num mt-0.5 text-end text-xs', mine ? 'text-on-brand/70' : 'text-muted')}>{date(m.createdAt, { hour: 'numeric', minute: '2-digit' })}</p>
       </div>
     </motion.div>
   );

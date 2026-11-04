@@ -1,21 +1,25 @@
 // الصفحة الرئيسية — دمج: هيرو saas-template + أقسام Absher (خدمات/أرقام) + NexDash (أقسام داكنة/فاتحة) + بطاقات card-14
-import { TextEffect } from '@/components/ui/text-effect';
-import { lazy, Suspense, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { ListingTitle } from '@/components/ListingTitle';
 import { Link, useNavigate } from 'react-router-dom';
-import { AnimatePresence, motion, useScroll, useTransform } from 'motion/react';
-import { ArrowRight, BadgeCheck, ChevronLeft, ChevronRight, MapPin, Building2, Check, ChevronDown, FileSignature, Gavel, HandCoins, Handshake, KeyRound, Search, ShieldCheck, Star, TrendingUp } from 'lucide-react';
+import { AnimatePresence, motion, useInView, useReducedMotion, useScroll, useTransform } from 'motion/react';
+import { ArrowRight, BadgeCheck, Building2, Check, ChevronDown, FileSignature, Gavel, HandCoins, Handshake, KeyRound, Search, ShieldCheck, Star, TrendingUp } from 'lucide-react';
 import { LinkButton, buttonStyles } from '@/components/ui/button';
 import { Badge, Progress, SectionHead } from '@/components/ui/misc';
 import { Select } from '@/components/ui/field';
 import { Counter, Reveal } from '@/components/Reveal';
-import { PropertyFlipCard, priceLabel } from '@/components/PropertyCard';
-import { PropertyImage } from '@/components/PropertyImage';
+import { PropertyCard } from '@/components/PropertyCard';
+import { AuctionCard, type Auction } from '@/components/auctions';
+import { JeddahLandmarks } from '@/components/JeddahLandmarks';
+import { VideoPortal } from '@/components/VideoPortal';
+import { ScrollTimeline } from '@/components/ScrollTimeline';
+import { Seal } from '@/components/RealEstateArt';
 import { LogoMark } from '@/components/Logo';
-const Hero3D = lazy(() => import('@/components/Hero3D'));
 import { PROMOS } from '@/lib/promos';
 import { usePrefs } from '@/providers/prefs';
-import { nameOf, useMeta } from '@/providers/meta';
+import { useMeta } from '@/providers/meta';
 import { useApi } from '@/lib/useApi';
+import { useAutoCycle } from '@/lib/useAuto';
 import { cn } from '@/lib/utils';
 import type { Property } from '@/lib/types';
 
@@ -36,94 +40,71 @@ function SearchPanel() {
     nav(`/properties?${q}`);
   }
   return (
-    <div className="w-full max-w-3xl rounded-lg border border-line bg-surface p-3 text-start text-ink shadow-card">
-      <div className="mb-3 flex gap-1 rounded-lg bg-surface-2 p-1">
-        {tabs.map(([id, label]) => (
-          <button key={id} onClick={() => setType(id)} className={cn('relative flex-1 rounded-md py-2.5 text-sm font-semibold transition-colors', type === id ? 'text-on-brand' : 'text-muted hover:text-ink')}>
-            {type === id && <motion.span layoutId="hero-tab" className="absolute inset-0 rounded-md bg-brand" transition={{ type: 'spring', damping: 28, stiffness: 340 }} />}
-            <span className="relative">{label}</span>
-          </button>
-        ))}
-      </div>
-      <div className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
-        <Select aria-label={t('الحي', 'District')} value={district} onChange={(e) => setDistrict(e.target.value)} className=""><option value="">{t('كل أحياء جدة', 'All Jeddah districts')}</option>{meta.districts.map((d) => <option key={d.id} value={d.id}>{L(d)}</option>)}</Select>
-        <Select aria-label={t('نوع العقار', 'Property type')} value={pt} onChange={(e) => setPt(e.target.value)} className=""><option value="">{t('كل الأنواع', 'All types')}</option>{meta.propertyTypes.map((d) => <option key={d.id} value={d.id}>{L(d)}</option>)}</Select>
-        <button onClick={go} className={buttonStyles('primary', 'lg', 'h-12')}><Search className="size-4" />{t('ابحث', 'Search')}</button>
+    <div className="w-full border-y border-ink/80 text-start text-ink">
+      <div className="grid items-stretch lg:grid-cols-[auto_1fr_1fr_auto]">
+        <div className="flex border-b border-line lg:border-b-0 lg:border-e">
+          {tabs.map(([id, label]) => (
+            <button key={id} onClick={() => setType(id)} aria-pressed={type === id} className={cn('relative flex-1 px-6 py-5 text-sm font-semibold transition-colors', type === id ? 'text-brand-text' : 'text-muted hover:text-ink')}>
+              {type === id && <motion.span layoutId="hero-tab" className="absolute inset-x-4 bottom-0 h-0.5 bg-brand" transition={{ type: 'spring', damping: 28, stiffness: 340 }} />}
+              <span className="relative">{label}</span>
+            </button>
+          ))}
+        </div>
+        <div className="border-b border-line p-2 lg:border-b-0 lg:border-e"><Select aria-label={t('الحي', 'District')} value={district} onChange={(e) => setDistrict(e.target.value)} className="border-0 bg-transparent"><option value="">{t('كل أحياء جدة', 'All Jeddah districts')}</option>{meta.districts.map((d) => <option key={d.id} value={d.id}>{L(d)}</option>)}</Select></div>
+        <div className="border-b border-line p-2 lg:border-b-0 lg:border-e"><Select aria-label={t('نوع العقار', 'Property type')} value={pt} onChange={(e) => setPt(e.target.value)} className="border-0 bg-transparent"><option value="">{t('كل الأنواع', 'All types')}</option>{meta.propertyTypes.map((d) => <option key={d.id} value={d.id}>{L(d)}</option>)}</Select></div>
+        <button onClick={go} className="flex items-center justify-center gap-2 bg-ink px-10 py-5 font-semibold text-bg transition-colors hover:bg-brand hover:text-on-brand"><Search className="size-4" />{t('ابحث', 'Search')}</button>
       </div>
     </div>
   );
 }
 
-function Hero() {
-  // أول شاشة: فيديو فقط تحت القائمة — بدون نصوص فوقه
-  return (
-    <section className="relative isolate h-svh bg-black">
-      {/* غيّر الملف public/video/hero.mp4 بأي فيديو تبيه */}
-      <video className="absolute inset-0 size-full object-cover" autoPlay muted loop playsInline preload="auto" poster="/img/jeddah-corniche.jpg" aria-hidden="true">
-        <source src="/video/hero.mp4" type="video/mp4" />
-      </video>
-      <div className="absolute inset-x-0 bottom-6 z-10 flex justify-center">
-        <a href="#start" aria-label="scroll" className="grid size-11 animate-bounce place-items-center rounded-full border border-white/70 bg-black/30 text-white backdrop-blur"><ChevronDown className="size-5" /></a>
-      </div>
-    </section>
-  );
-}
-
-/* ---------- أول قسم تحت الفيديو: البحث والخيارات ---------- */
 function Start() {
-  const { t, lang } = usePrefs();
+  const { t } = usePrefs();
   return (
-    <section id="start" className="scroll-mt-16 bg-bg">
-      <div className="relative z-10 bg-bg pt-4"><PromoTicker variant={TICKER_VARIANT} /></div>
-      <div className="mx-auto max-w-5xl px-5 pb-16 pt-10 text-center">
-        <TextEffect key={lang} as="h1" per="word" preset={lang === 'ar' ? 'blur' : 'slide'} className="text-3xl font-bold leading-[1.25] md:text-5xl">
-          {t('عنوانك العقاري الموثوق', 'A Trusted Property Address')}
-        </TextEffect>
-        <p className="mx-auto mt-4 max-w-2xl text-lg text-muted">{t('صفقتك بضمان من أول رسالة حتى المفتاح', 'Your deal, protected from first message to the key')}</p>
-        <div className="mt-10 flex justify-center"><SearchPanel /></div>
-        <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-          <LinkButton to="/signup" size="lg">{t('ابدأ صفقتك', 'Start a deal')}</LinkButton>
-          <LinkButton to="/properties" variant="outline" size="lg">{t('تصفّح بدون حساب', 'Browse without an account')}</LinkButton>
+    <section id="start" className="pt-24">
+      <PromoTicker variant={TICKER_VARIANT} />
+      <div className="mx-auto max-w-7xl px-5 pb-6 pt-14 sm:px-8">
+        <h2 className="mb-6 text-2xl font-semibold md:text-3xl">{t('ابحث عن عقارك', 'Find your property')}</h2>
+        <SearchPanel />
+      </div>
+    </section>
+  );
+}
+
+/* ---------- شبكة العقارات ---------- */
+function ListingGrid({ eyebrow, title, query, to, soft }: { eyebrow: string; title: string; query: string; to: string; soft?: boolean }) {
+  const { t } = usePrefs();
+  const { data } = useApi<{ items: Property[] }>(`/properties?${query}&pageSize=6`);
+  if (data && !data.items.length) return null;
+  return (
+    <section className={cn('px-5 py-16 sm:px-8 md:py-20', soft ? 'bg-hero' : 'bg-bg')}>
+      <div className="mx-auto max-w-7xl">
+        <Reveal className="mb-10 flex flex-wrap items-end justify-between gap-4">
+          <SectionHead eyebrow={eyebrow} title={title} />
+          <LinkButton to={to} variant="outline">{t('عرض الكل', 'View all')}<ArrowRight className="size-4 rtl:rotate-180" /></LinkButton>
+        </Reveal>
+        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          {data ? data.items.map((p, i) => <Reveal key={p.id} delay={(i % 3) * 0.06}><PropertyCard p={p} /></Reveal>) : Array.from({ length: 3 }, (_, i) => <div key={i} className="skeleton h-[26rem] rounded-2xl" />)}
         </div>
       </div>
     </section>
   );
 }
 
-/* ---------- صفوف العقارات الأفقية (على طريقة بشيام) ---------- */
-function ListingRow({ title, query, to }: { title: string; query: string; to: string }) {
-  const { t, lang, money } = usePrefs();
-  const meta = useMeta();
-  const { data } = useApi<{ items: Property[] }>(`/properties?${query}&pageSize=10`);
-  const ref = useRef<HTMLDivElement>(null);
-  const go = (d: number) => ref.current?.scrollBy({ left: d * 320, behavior: 'smooth' });
-  const items = data?.items ?? [];
-  if (data && !items.length) return null;
-  const arrow = 'absolute top-[5.5rem] z-10 grid size-10 -translate-y-1/2 place-items-center rounded-full bg-black/55 text-white shadow-lg transition hover:bg-black/80';
+/* ---------- مزادات جارية ---------- */
+function LiveAuctions() {
+  const { t } = usePrefs();
+  const { data } = useApi<{ items: Auction[] }>('/auctions');
+  const live = (data?.items ?? []).filter((a) => a.status === 'live').slice(0, 3);
+  if (!live.length) return null;
   return (
-    <section className="bg-bg px-5 py-8">
+    <section className="bg-bg px-5 py-16 sm:px-8 md:py-20">
       <div className="mx-auto max-w-7xl">
-        <div className="mb-4 flex items-center justify-between border-b border-line pb-3">
-          <h2 className="text-xl font-semibold md:text-2xl">{title}</h2>
-          <Link to={to} className="text-sm font-semibold text-brand-text hover:underline">{t('عرض الكل', 'View All')}</Link>
-        </div>
-        <div className="relative">
-          <button aria-label="left" onClick={() => go(-1)} className={cn(arrow, 'left-2')}><ChevronLeft className="size-5" /></button>
-          <button aria-label="right" onClick={() => go(1)} className={cn(arrow, 'right-2')}><ChevronRight className="size-5" /></button>
-          <div ref={ref} className="flex snap-x gap-4 overflow-x-auto scroll-smooth pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            {(data ? items : Array.from({ length: 4 })).map((p, k) => p ? (
-              <Link key={(p as Property).id} to={`/properties/${(p as Property).id}`} className="group w-72 shrink-0 snap-start overflow-hidden border border-line bg-surface shadow-card transition hover:-translate-y-1 hover:shadow-xl">
-                <div className="relative h-44 overflow-hidden"><PropertyImage src={(p as Property).cover} alt={(p as Property).title} className="transition duration-700 group-hover:scale-110" />
-                  <span className="absolute start-0 top-3 bg-brand px-3 py-1 text-xs font-semibold text-white">{(p as Property).listingType === 'rent' ? t('للإيجار', 'For rent') : (p as Property).listingType === 'invest' ? t('استثمار', 'Invest') : t('للبيع', 'For sale')}</span></div>
-                <div className="space-y-1 p-3">
-                  <h3 className="line-clamp-1 text-[15px] font-semibold">{(p as Property).title}</h3>
-                  <p className="flex items-center gap-1 text-xs text-muted"><MapPin className="size-3.5" />{nameOf(meta.districts, (p as Property).district, lang)}</p>
-                  <p className="num text-sm font-bold text-brand-text">{priceLabel(p as Property, money, lang)}</p>
-                </div>
-              </Link>
-            ) : <div key={k} className="skeleton h-72 w-72 shrink-0" />)}
-          </div>
-        </div>
+        <Reveal className="mb-10 flex flex-wrap items-end justify-between gap-4">
+          <SectionHead eyebrow={t('مزادات مباشرة', 'Live auctions')} title={t('زايد قبل انتهاء الوقت', 'Bid before time runs out')} />
+          <LinkButton to="/auctions" variant="outline">{t('كل المزادات', 'All auctions')}<ArrowRight className="size-4 rtl:rotate-180" /></LinkButton>
+        </Reveal>
+        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{live.map((a, i) => <Reveal key={a.id} delay={i * 0.06}><AuctionCard a={a} /></Reveal>)}</div>
       </div>
     </section>
   );
@@ -132,101 +113,87 @@ function ListingRow({ title, query, to }: { title: string; query: string; to: st
 /* ---------- تعريف + مجسّم 3D ---------- */
 function Intro() {
   const { t } = usePrefs();
+  const points = [
+    [ShieldCheck, t('عقد مختوم', 'Sealed contract'), t('بصمة رقمية تمنع التلاعب بعد التوقيع.', 'A digital fingerprint prevents tampering after signing.')],
+    [FileSignature, t('توقيع إلكتروني', 'E-signature'), t('يوقّع كل طرف باسمه المسجّل في حسابه.', 'Each party signs with their account name.')],
+    [BadgeCheck, t('تأكيد من الطرفين', 'Confirmed by both'), t('التحويل والاستلام يوثّقهما الطرفان في كل صفقة.', 'Both sides record transfer and receipt on every deal.')],
+  ] as const;
   return (
-    <section className="bg-hero px-5 py-20">
-      <div className="mx-auto grid max-w-7xl items-center gap-8 lg:grid-cols-2">
-        <Reveal className="space-y-5">
-          <h2 className="text-3xl font-semibold leading-tight md:text-4xl">{t('وساطة عقارية مبنية على الشفافية والنزاهة', 'Real-estate brokerage built on transparency and integrity')}</h2>
-          <p className="leading-relaxed text-muted">{t('ضامن منصة في جدة تجمع البائع والمشتري والمؤجّر والمستأجر في مكان واحد: عقد مختوم، توقيع إلكتروني، وتأكيد من الطرفين للتحويل والاستلام في كل صفقة.', 'Dhamin is a Jeddah platform bringing buyers, sellers, landlords and tenants together: a sealed contract, e-signature and both sides confirming transfer and receipt on every deal.')}</p>
-          <LinkButton to="/signup" size="lg">{t('ابدأ الآن', 'Get started')}</LinkButton>
+    <section className="relative overflow-hidden bg-hero px-5 py-20 md:py-28">
+      
+      <div className="relative mx-auto grid max-w-7xl items-center gap-14 lg:grid-cols-[1.05fr_1fr] lg:gap-20">
+        <Reveal>
+          <p className="mb-5 eyebrow-line text-lg font-semibold text-brand-text md:text-xl [&::after]:hidden">{t('عن ضامن', 'About Dhamin')}</p>
+          <h2 className="text-3xl font-semibold leading-tight md:text-5xl">{t('وساطة عقارية مبنية على الشفافية والنزاهة', 'Real-estate brokerage built on transparency and integrity')}</h2>
+          <p className="mt-6 max-w-xl text-lg leading-relaxed text-muted">{t('ضامن منصة في جدة تجمع البائع والمشتري والمؤجّر والمستأجر في مكان واحد، بصفقة واضحة الخطوات من أول رسالة حتى المفتاح.', 'Dhamin is a Jeddah platform bringing buyers, sellers, landlords and tenants together, with a clear deal path from first message to the key.')}</p>
+          <ul className="mt-8 border-t border-line">
+            {points.map(([I, h, p]) => (
+              <li key={h} className="group flex items-center gap-4 border-b border-line py-4">
+                <span className="grid size-11 shrink-0 place-items-center rounded-sm border border-line text-brand-text transition-colors group-hover:border-brand group-hover:bg-brand group-hover:text-on-brand"><I className="size-5" /></span>
+                <div><h3 className="font-semibold">{h}</h3><p className="text-sm text-muted">{p}</p></div>
+              </li>
+            ))}
+          </ul>
+          <LinkButton to="/signup" size="lg" className="mt-8">{t('ابدأ الآن', 'Get started')}<ArrowRight className="size-4 rtl:rotate-180" /></LinkButton>
         </Reveal>
-        <div className="relative h-[24rem] sm:h-[30rem]"><Suspense fallback={null}><Hero3D className="absolute inset-0" /></Suspense></div>
+        <JeddahLandmarks />
       </div>
     </section>
   );
 }
 
 /* ---------- 2) الخدمات الفورية (على طريقة أبشر) ---------- */
+const CYCLE_MS = 5000;
 function Services() {
   const { t } = usePrefs();
-  const [tab, setTab] = useState(0);
   const tabs = [
-    { k: t('أشتري', 'I want to buy'), items: [[Building2, t('فلل وشقق للبيع', 'Villas & apartments'), '/properties?listingType=sale'], [Search, t('بحث بالحي والميزانية', 'Search by district & budget'), '/properties'], [FileSignature, t('عقد بيع موثّق', 'Sealed sale contract'), '/#how']] },
-    { k: t('أستأجر', 'I want to rent'), items: [[KeyRound, t('شقق ومحلات للإيجار', 'Rentals'), '/properties?listingType=rent'], [FileSignature, t('عقد إيجار بتوقيع إلكتروني', 'E-signed lease'), '/#how'], [BadgeCheck, t('ملاك موثّقون بتقييم', 'Rated, verified owners'), '/#trust']] },
-    { k: t('أستثمر', 'I want to invest'), items: [[TrendingUp, t('فرص بعائد متوقع', 'Opportunities with expected return'), '/invest'], [HandCoins, t('محاكي العائد', 'Return simulator'), '/invest#simulator'], [Gavel, t('المزادات (قريباً)', 'Auctions (soon)'), '/auctions']] },
-    { k: t('أعرض عقاري', 'I want to list'), items: [[Building2, t('أضف عقارك بالصور', 'Add your property with photos'), '/app/properties/new'], [Handshake, t('تواصل وصفقة داخل المنصة', 'Chat & deal in one place'), '/app/messages'], [Star, t('تقييمات بعد الصفقة', 'Reviews after the deal'), '/#trust']] },
+    { k: t('أشتري', 'I want to buy'), items: [[Building2, t('فلل وشقق للبيع', 'Villas & apartments'), '/properties?listingType=sale', '/img/hero-poster.jpg'], [Search, t('بحث بالحي والميزانية', 'Search by district & budget'), '/properties', '/img/riyadh-aerial.jpg'], [FileSignature, t('عقد بيع موثّق', 'Sealed sale contract'), '/#how', '/img/jeddah-corniche.jpg']] },
+    { k: t('أستأجر', 'I want to rent'), items: [[KeyRound, t('شقق ومحلات للإيجار', 'Rentals'), '/properties?listingType=rent', '/img/bg-jeddah.jpg'], [FileSignature, t('عقد إيجار بتوقيع إلكتروني', 'E-signed lease'), '/#how', '/img/yanbu-tower.jpg'], [BadgeCheck, t('ملاك موثّقون بتقييم', 'Rated, verified owners'), '/#trust', '/img/bg-sea.jpg']] },
+    { k: t('أستثمر', 'I want to invest'), items: [[TrendingUp, t('فرص بعائد متوقع', 'Opportunities with expected return'), '/invest', '/img/bg-skyline.jpg'], [HandCoins, t('محاكي العائد', 'Return simulator'), '/invest#simulator', '/img/riyadh-aerial.jpg'], [Gavel, t('المزادات', 'Auctions'), '/auctions', '/img/riyadh-night.jpg']] },
+    { k: t('أعرض عقاري', 'I want to list'), items: [[Building2, t('أضف عقارك بالصور', 'Add your property with photos'), '/app/properties/new', '/img/hero-poster.jpg'], [Handshake, t('تواصل وصفقة داخل المنصة', 'Chat & deal in one place'), '/app/messages', '/img/bg-sea.jpg'], [Star, t('تقييمات بعد الصفقة', 'Reviews after the deal'), '/#trust', '/img/jeddah-corniche.jpg']] },
   ];
+  // تتبدّل التبويبات تلقائياً، وتتوقف عند المرور، وتقف نهائياً إذا اختار المستخدم تبويباً
+  const ref = useRef<HTMLDivElement>(null);
+  const inView = useInView(ref, { margin: '-80px' });
+  const reduce = useReducedMotion();
+  const [hold, setHold] = useState(false);
+  const [picked, setPicked] = useState(false);
+  const running = inView && !hold && !picked && !reduce;
+  const [tab, setTab] = useAutoCycle(tabs.length, CYCLE_MS, running);
+  const [hover, setHover] = useState(0);
+  useEffect(() => setHover(0), [tab]);
   return (
-    <section className="bg-bg px-5 py-24">
-      <div className="mx-auto max-w-6xl">
-        <Reveal><SectionHead eyebrow={t('خدمات فورية', 'Instant services')} title={t('ماذا تريد أن تفعل اليوم؟', 'What do you want to do today?')} /></Reveal>
-        <div className="mt-8 flex flex-wrap gap-2">
-          {tabs.map((x, i) => (
-            <button key={i} onClick={() => setTab(i)} className={cn('relative rounded-sm px-5 py-2.5 text-sm font-semibold transition-colors', tab === i ? 'text-on-brand' : 'bg-surface text-ink hover:bg-surface-2')}>
-              {tab === i && <motion.span layoutId="svc-tab" className="absolute inset-0 rounded-sm bg-brand" />}<span className="relative">{x.k}</span>
-            </button>
-          ))}
+    <section className="bg-hero px-5 py-20 sm:px-8 md:py-28">
+      <div ref={ref} onMouseEnter={() => setHold(true)} onMouseLeave={() => setHold(false)} onFocusCapture={() => setHold(true)} onBlurCapture={() => setHold(false)} className="mx-auto grid max-w-7xl gap-12 lg:grid-cols-[1fr_1.3fr]">
+        <div>
+          <Reveal><SectionHead eyebrow={t('خدمات فورية', 'Instant services')} title={t('ماذا تريد أن تفعل اليوم؟', 'What do you want to do today?')} /></Reveal>
+          <div className="mt-10 flex flex-col">
+            {tabs.map((x, i) => (
+              <button key={i} onClick={() => { setTab(i); setPicked(true); }} aria-pressed={tab === i} className={cn('relative border-t border-line py-4 text-start font-display text-xl font-semibold transition-colors md:text-2xl', tab === i ? 'text-brand-text' : 'text-ink/70 hover:text-ink')}>
+                {x.k}
+                {tab === i && running && <motion.span aria-hidden key={tab} initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ duration: CYCLE_MS / 1000, ease: 'linear' }} className="absolute inset-x-0 -top-px h-0.5 origin-left bg-brand rtl:origin-right" />}
+              </button>
+            ))}
+          </div>
         </div>
-        <AnimatePresence mode="wait">
-          <motion.div key={tab} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.3 }} className="mt-8 grid gap-4 md:grid-cols-3">
-            {tabs[tab].items.map(([I, label, to]: any) => (
-              <Link key={label} to={to} className="group flex items-center gap-4 rounded-lg border border-line bg-surface p-6 shadow-card transition hover:-translate-y-1 hover:border-brand">
-                <span className="grid size-12 place-items-center rounded-md bg-brand-soft text-brand-text transition group-hover:bg-brand group-hover:text-on-brand"><I className="size-6" /></span>
-                <span className="flex-1 font-semibold">{label}</span>
-                <ArrowRight className="size-4 text-muted transition group-hover:translate-x-1 rtl:rotate-180 rtl:group-hover:-translate-x-1" />
+        <div className="grid overflow-hidden rounded-2xl border border-line bg-surface shadow-card lg:grid-cols-[1.15fr_1fr]">
+          <div className="relative order-first aspect-[16/10] overflow-hidden bg-surface-2 lg:order-last lg:aspect-auto">
+            <AnimatePresence initial={false}>
+              <motion.img key={tabs[tab].items[Math.min(hover, 2)][3] as string} src={tabs[tab].items[Math.min(hover, 2)][3] as string} alt="" initial={{ opacity: 0, scale: 1.04 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.5 }} className="absolute inset-0 size-full object-cover" />
+            </AnimatePresence>
+          </div>
+          <div className="divide-y divide-line">
+            {tabs[tab].items.map(([I, label, to]: any, i: number) => (
+              <Link key={label} to={to} onMouseEnter={() => setHover(i)} onFocus={() => setHover(i)} className={cn('group flex min-h-28 items-center gap-5 p-6 transition-colors', hover === i ? 'bg-brand-soft text-brand-text' : 'hover:bg-surface-2')}>
+                <span className="num text-sm text-muted">0{i + 1}</span>
+                <span className="flex-1 text-xl font-medium md:text-2xl">{label}</span>
+                <I className="size-6 text-brand-text" />
+                <ArrowRight className="size-5 transition-transform group-hover:translate-x-1 rtl:rotate-180 rtl:group-hover:-translate-x-1" />
               </Link>
             ))}
-          </motion.div>
-        </AnimatePresence>
-      </div>
-    </section>
-  );
-}
-
-/* ---------- 3) عقارات مميزة (بطاقات 3D) ---------- */
-function Featured() {
-  const { t } = usePrefs();
-  const { data } = useApi<{ items: Property[] }>('/properties?pageSize=6');
-  return (
-    <section className="bg-surface-2 px-5 py-24">
-      <div className="mx-auto max-w-6xl">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <Reveal><SectionHead eyebrow={t('أحدث العقارات', 'Latest listings')} title={t('عقارات من جدة، حقيقية وموثّقة', 'Real, verified Jeddah listings')} /></Reveal>
-          <LinkButton to="/properties" variant="outline">{t('عرض الكل', 'View all')}<ArrowRight className="size-4 rtl:rotate-180" /></LinkButton>
+          </div>
         </div>
-        <div className="mt-12 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
-          {(data?.items ?? Array.from({ length: 3 })).slice(0, 6).map((p, i) => p ? <Reveal key={(p as Property).id} delay={(i % 3) * 0.08}><PropertyFlipCard p={p as Property} /></Reveal> : <div key={i} className="skeleton mx-auto h-[500px] w-full max-w-[380px] rounded-lg" />)}
-        </div>
-        <p className="mt-8 text-center text-sm text-muted">{t('مرّر المؤشر على البطاقة (أو اضغط عليها في الجوال) لتنقلب وتظهر التفاصيل.', 'Hover a card (or tap on mobile) to flip it and see details.')}</p>
       </div>
-    </section>
-  );
-}
-
-/* ---------- 4) مشاهد 3D بصور حقيقية (تحت بعض مع انتقال عند التمرير) ---------- */
-function Scene({ src, title, text, flip }: { src: string; title: string; text: string; flip?: boolean }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const { scrollYProgress } = useScroll({ target: ref, offset: ['start end', 'center center'] });
-  const rotateX = useTransform(scrollYProgress, [0, 1], [22, 0]);
-  const scale = useTransform(scrollYProgress, [0, 1], [0.88, 1]);
-  const opacity = useTransform(scrollYProgress, [0, 0.5], [0.2, 1]);
-  return (
-    <div ref={ref} className="[perspective:1600px]">
-      <motion.div style={{ rotateX, scale, opacity }} className="relative mx-auto h-[26rem] max-w-6xl overflow-hidden rounded-lg md:h-[34rem]">
-        <img src={src} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" />
-        <div className={cn('absolute inset-0 bg-gradient-to-t from-deep/90 via-deep/30 to-transparent', flip && 'md:bg-gradient-to-e')} />
-        <div className="absolute inset-x-0 bottom-0 p-7 text-white md:p-12"><h3 className="max-w-xl text-3xl font-bold md:text-5xl">{title}</h3><p className="mt-3 max-w-lg text-white/75">{text}</p></div>
-      </motion.div>
-    </div>
-  );
-}
-function Scenes() {
-  const { t } = usePrefs();
-  return (
-    <section className="space-y-10 overflow-hidden bg-deep px-5 py-24">
-      <Scene src="/img/jeddah-corniche.jpg" title={t('جدة: من الكورنيش إلى أبحر', 'Jeddah: from the Corniche to Obhur')} text={t('نبدأ من عروس البحر الأحمر، وكل عقار فيها بصفقة واضحة الخطوات.', 'We start with the Red Sea’s bride — every listing comes with a clear deal path.')} />
-      <Scene src="/img/riyadh-aerial.jpg" title={t('مدن تكبر، وفرص تتسع', 'Growing cities, widening opportunities')} text={t('فرص استثمارية بعائد متوقع ومدة وحد أدنى واضح.', 'Investment opportunities with expected return, term and a clear minimum.')} />
-      <Scene src="/img/yanbu-tower.jpg" title={t('شفافية في كل خطوة', 'Transparency at every step')} text={t('عقد مختوم، توقيع إلكتروني، وتأكيد من الطرفين.', 'Sealed contract, e-signature and confirmation from both sides.')} />
     </section>
   );
 }
@@ -242,18 +209,10 @@ function How() {
     [Star, t('تقييم', 'Review'), t('يقيّم كل طرف الآخر لبناء الثقة.', 'Each side reviews the other to build trust.')],
   ] as const;
   return (
-    <section id="how" className="bg-bg px-5 py-24">
-      <div className="mx-auto max-w-6xl">
-        <Reveal><SectionHead eyebrow={t('كيف تعمل', 'How it works')} title={t('خمس خطوات واضحة.', 'Five clear steps.')} text={t('كل خطوة تظهر للطرفين، ولا تنتقل الصفقة إلا بتأكيد صريح.', 'Every step is visible to both sides and the deal only advances on explicit confirmation.')} /></Reveal>
-        <ol className="mt-12 grid gap-4 md:grid-cols-5">
-          {steps.map(([I, h, p], i) => (
-            <Reveal as="li" key={h} delay={i * 0.08} className="relative rounded-lg border border-line bg-surface p-6 shadow-card">
-              <span className="num absolute end-5 top-4 text-5xl font-bold text-brand/15">{i + 1}</span>
-              <span className="mb-4 grid size-12 place-items-center rounded-md bg-brand text-on-brand"><I className="size-6" /></span>
-              <h3 className="mb-2 font-bold">{h}</h3><p className="text-sm leading-relaxed text-muted">{p}</p>
-            </Reveal>
-          ))}
-        </ol>
+    <section id="how" className="relative scroll-mt-20 overflow-hidden bg-bg px-5 py-20 md:py-28">
+      <div className="relative mx-auto max-w-5xl">
+        <Reveal><SectionHead align="center" eyebrow={t('كيف تعمل', 'How it works')} title={t('خمس خطوات واضحة.', 'Five clear steps.')} text={t('كل خطوة تظهر للطرفين، ولا تنتقل الصفقة إلا بتأكيد صريح.', 'Every step is visible to both sides and the deal only advances on explicit confirmation.')} /></Reveal>
+        <div className="mt-14"><ScrollTimeline steps={steps.map(([icon, title, text]) => ({ icon, title, text }))} /></div>
       </div>
     </section>
   );
@@ -265,10 +224,10 @@ function Stats() {
   const { data } = useApi<{ activeListings: number; completedDeals: number; members: number; districts: number }>('/stats');
   const items = [[data?.activeListings ?? 0, t('عقار نشط', 'Active listings')], [data?.districts ?? 0, t('حي في جدة', 'Jeddah districts')], [data?.members ?? 0, t('عضو', 'Members')], [data?.completedDeals ?? 0, t('صفقة مكتملة', 'Completed deals')]] as const;
   return (
-    <section className="border-y border-line bg-surface px-5 py-16 text-ink">
-      <div className="mx-auto grid max-w-6xl gap-8 text-center sm:grid-cols-2 lg:grid-cols-4">
+    <section className="bg-deep px-5 sm:px-8">
+      <div className="mx-auto grid max-w-7xl grid-cols-2 lg:grid-cols-4">
         {items.map(([n, l]) => (
-          <div key={l} className="border-line lg:border-s lg:first:border-s-0"><Counter to={n} className="num text-5xl font-bold text-brand md:text-6xl" /><p className="mt-2 text-sm text-muted">{l}</p></div>
+          <div key={l} className="border-white/15 px-2 py-12 text-center text-white lg:border-s lg:first:border-s-0"><Counter to={n} className="num text-5xl font-bold text-accent md:text-6xl" /><p className="mt-2 font-medium">{l}</p></div>
         ))}
       </div>
     </section>
@@ -285,11 +244,11 @@ function Trust() {
     [Star, t('تقييمات حقيقية', 'Real reviews'), t('لا يقيّم إلا من أتمّ صفقة فعلية.', 'Only those who completed a deal can review.')],
   ] as const;
   return (
-    <section id="trust" className="bg-surface-2 px-5 py-24">
-      <div className="mx-auto grid max-w-6xl gap-12 lg:grid-cols-[1fr_1.2fr] lg:items-center">
-        <Reveal><SectionHead eyebrow={t('لماذا ضامن', 'Why Dhamin')} title={t('ثقة مبنية على تفاصيل، لا وعود.', 'Trust built on details, not promises.')} text={t('كل ما تحتاجه لإتمام صفقة بين فردين، في مكان واحد.', 'Everything to close a deal between two individuals, in one place.')} /></Reveal>
-        <div className="grid gap-4 sm:grid-cols-2">
-          {f.map(([I, h, p], i) => <Reveal key={h} delay={i * 0.08} className="rounded-lg border border-line bg-surface p-6 shadow-card"><I className="mb-3 size-7 text-brand-text" /><h3 className="font-bold">{h}</h3><p className="mt-1 text-sm text-muted">{p}</p></Reveal>)}
+    <section id="trust" className="scroll-mt-16 bg-bg px-5 py-24 sm:px-8">
+      <div className="mx-auto grid max-w-7xl gap-12 lg:grid-cols-[1fr_1.2fr] lg:items-center">
+        <Reveal className="space-y-8"><SectionHead eyebrow={t('لماذا ضامن', 'Why Dhamin')} title={t('ثقة مبنية على تفاصيل، لا وعود.', 'Trust built on details, not promises.')} text={t('كل ما تحتاجه لإتمام صفقة بين فردين، في مكان واحد.', 'Everything to close a deal between two individuals, in one place.')} /><Seal text={t('ضامن · عقد مختوم · توقيع إلكتروني · تأكيد الطرفين · ', 'DHAMIN · SEALED CONTRACT · E-SIGNATURE · BOTH SIDES · ')} /></Reveal>
+        <div className="grid border-s border-t border-line sm:grid-cols-2">
+          {f.map(([I, h, p], i) => <Reveal key={h} delay={i * 0.08} className="group border-b border-e border-line p-8 transition-colors hover:bg-ink hover:text-bg"><I className="mb-10 size-7 text-brand-text group-hover:text-accent" /><h3 className="text-xl font-semibold">{h}</h3><p className="mt-2 text-sm opacity-85">{p}</p></Reveal>)}
         </div>
       </div>
     </section>
@@ -310,9 +269,9 @@ function InvestTeaser() {
         <div className="mt-10 grid gap-5 md:grid-cols-3">
           {(data?.items ?? []).map((p, i) => p.investment && (
             <Reveal key={p.id} delay={i * 0.08}>
-              <Link to={`/properties/${p.id}`} className="block rounded-lg border border-line bg-surface p-6 shadow-card transition hover:-translate-y-1 hover:border-brand">
+              <Link to={`/properties/${p.id}`} className="lift block rounded-2xl border border-line bg-surface p-6 shadow-card">
                 <Badge>{t('فرصة استثمارية', 'Investment')}</Badge>
-                <h3 className="mt-3 line-clamp-2 min-h-[3.2rem] text-lg font-bold">{p.title}</h3>
+                <h3 className="mt-3 line-clamp-2 min-h-[3.2rem] text-lg font-bold"><ListingTitle p={p} /></h3>
                 <div className="mt-4 flex items-baseline justify-between"><span className="text-xs text-muted">{t('تم جمع', 'Raised')}</span><span className="num font-bold">{money(p.investment.raisedAmount)}</span></div>
                 <Progress value={p.investment.progressPct} className="mt-2" />
                 <div className="mt-5 grid grid-cols-2 gap-3 text-sm"><div><p className="text-xs text-muted">{t('عائد متوقع', 'Return')}</p><p className="num font-bold text-brand-text">{num(p.investment.expectedReturnPct)}%</p></div><div><p className="text-xs text-muted">{t('المدة', 'Term')}</p><p className="num font-bold">{num(p.investment.durationMonths)} {t('شهر', 'mo')}</p></div></div>
@@ -337,14 +296,14 @@ function Faq() {
     [t('هل الاستثمار حقيقي؟', 'Is investing real?'), t('حالياً محاكاة لعرض الفكرة، بدون بيع أسهم حقيقية.', 'Currently a simulation to demonstrate the idea — no real shares.')],
   ];
   return (
-    <section id="faq" className="bg-surface-2 px-5 py-24">
-      <div className="mx-auto max-w-3xl">
-        <Reveal><SectionHead align="center" eyebrow={t('أسئلة شائعة', 'FAQ')} title={t('إجابات سريعة.', 'Quick answers.')} /></Reveal>
-        <div className="mt-10 space-y-3">
+    <section id="faq" className="scroll-mt-16 bg-hero px-5 py-24 sm:px-8">
+      <div className="mx-auto grid max-w-7xl gap-12 lg:grid-cols-[1fr_1.5fr]">
+        <Reveal><SectionHead eyebrow={t('أسئلة شائعة', 'FAQ')} title={t('إجابات سريعة.', 'Quick answers.')} /></Reveal>
+        <div className="border-b border-ink/80">
           {q.map(([h, p], i) => (
-            <div key={i} className="overflow-hidden rounded-md border border-line bg-surface">
-              <button onClick={() => setOpen(open === i ? null : i)} aria-expanded={open === i} className="flex w-full items-center justify-between gap-4 p-5 text-start font-semibold">{h}<ChevronDown className={cn('size-5 shrink-0 transition-transform', open === i && 'rotate-180')} /></button>
-              <AnimatePresence initial={false}>{open === i && <motion.div initial={{ height: 0 }} animate={{ height: 'auto' }} exit={{ height: 0 }} className="overflow-hidden"><p className="px-5 pb-5 text-sm leading-relaxed text-muted">{p}</p></motion.div>}</AnimatePresence>
+            <div key={i} className="overflow-hidden border-t border-ink/80">
+              <button onClick={() => setOpen(open === i ? null : i)} aria-expanded={open === i} className="flex w-full items-center justify-between gap-4 py-6 text-start font-display text-lg font-medium">{h}<ChevronDown className={cn('size-5 shrink-0 transition-transform', open === i && 'rotate-180')} /></button>
+              <AnimatePresence initial={false}>{open === i && <motion.div initial={{ height: 0 }} animate={{ height: 'auto' }} exit={{ height: 0 }} className="overflow-hidden"><p className="max-w-2xl pb-6 leading-relaxed text-muted">{p}</p></motion.div>}</AnimatePresence>
             </div>
           ))}
         </div>
@@ -356,12 +315,13 @@ function Faq() {
 function Cta() {
   const { t } = usePrefs();
   return (
-    <section className="bg-bg px-5 py-24">
-      <Reveal className="relative mx-auto max-w-6xl overflow-hidden rounded-lg bg-brand p-10 text-center text-white md:p-16">
-        <div className="bg-grid absolute inset-0" />
-        <div className="relative"><h2 className="mx-auto max-w-2xl text-3xl font-bold md:text-5xl">{t('جاهز لصفقتك الأولى؟', 'Ready for your first deal?')}</h2>
-          <p className="mx-auto mt-4 max-w-md text-white/70">{t('أنشئ حسابك في دقيقة وابدأ.', 'Create your account in a minute and begin.')}</p>
-          <div className="mt-8 flex flex-wrap justify-center gap-3"><LinkButton to="/signup" size="lg">{t('إنشاء حساب', 'Create account')}</LinkButton><LinkButton to="/properties" variant="glass" size="lg">{t('تصفّح العقارات', 'Browse properties')}</LinkButton></div></div>
+    <section className="relative overflow-hidden bg-deep px-5 pb-[calc(12.75vw+3rem)] pt-24 text-white md:pt-32">
+      <img src="/img/bg-skyline.jpg" alt="" loading="lazy" className="absolute inset-0 size-full object-cover" />
+      <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/30 to-transparent" />
+      <Reveal className="relative mx-auto max-w-7xl sm:px-3">
+        <h2 className="max-w-3xl text-4xl font-semibold leading-tight [text-shadow:0_2px_20px_rgb(0_0_0/.45)] md:text-6xl">{t('جاهز لصفقتك الأولى؟', 'Ready for your first deal?')}</h2>
+        <p className="mt-4 max-w-md text-lg font-medium [text-shadow:0_1px_10px_rgb(0_0_0/.5)]">{t('أنشئ حسابك في دقيقة وابدأ.', 'Create your account in a minute and begin.')}</p>
+        <div className="mt-8 flex flex-wrap gap-3"><LinkButton to="/signup" size="lg" variant="accent">{t('إنشاء حساب', 'Create account')}</LinkButton><LinkButton to="/properties" variant="glass" size="lg">{t('تصفّح العقارات', 'Browse properties')}</LinkButton></div>
       </Reveal>
     </section>
   );
@@ -391,9 +351,9 @@ function PromoTicker({ variant = TICKER_VARIANT }: { variant?: number }) {
     <div className="ticker relative overflow-hidden bg-brand text-deep" dir="ltr" role="region" aria-label={label}>
       {fade('from-brand')}
       {track((p, i) => (
-        <Link key={i} to={p.to} dir={dir} className="flex shrink-0 items-center gap-2 px-6 py-2 text-[13px] hover:underline">
+        <Link key={i} to={p.to} dir={dir} className="flex shrink-0 items-center gap-2 px-6 py-2 text-xs hover:underline">
           <b className="font-bold">{name(p)}</b><span className="opacity-80">{offer(p)}</span>
-          <span className="rounded-full bg-deep px-2 py-0.5 text-[11px] font-bold text-brand">{tag(p)}</span><span className="ms-3 opacity-40" aria-hidden>●</span>
+          <span className="rounded-sm bg-deep px-2 py-0.5 text-xs font-bold text-brand">{tag(p)}</span><span className="ms-3 opacity-40" aria-hidden>●</span>
         </Link>
       ))}
     </div>
@@ -402,12 +362,12 @@ function PromoTicker({ variant = TICKER_VARIANT }: { variant?: number }) {
   // 2) كبسولة زجاجية بنفس عرض القائمة العلوية
   if (variant === 2) return (
     <div className="mx-auto max-w-7xl px-3 sm:px-4">
-      <div className="ticker relative overflow-hidden rounded-full border border-white/20 bg-white/10 text-white backdrop-blur-md" dir="ltr" role="region" aria-label={label}>
+      <div className="ticker relative overflow-hidden rounded-sm border border-white/20 bg-white/10 text-white backdrop-blur-md" dir="ltr" role="region" aria-label={label}>
         {fade('from-[#1b4538]/80')}
         {track((p, i) => (
-          <Link key={i} to={p.to} dir={dir} className="flex shrink-0 items-center gap-2.5 px-5 py-2 text-[13px] hover:text-brand">
-            <span className="size-1.5 rounded-full bg-brand" /><b className="font-semibold">{name(p)}</b><span className="text-white/65">{offer(p)}</span>
-            <span className="rounded-full border border-brand/60 px-2 py-0.5 text-[11px] font-semibold text-brand">{tag(p)}</span>
+          <Link key={i} to={p.to} dir={dir} className="flex shrink-0 items-center gap-2.5 px-5 py-2 text-xs hover:text-brand">
+            <span className="size-1.5 rounded-sm bg-brand" /><b className="font-semibold">{name(p)}</b><span className="text-white/65">{offer(p)}</span>
+            <span className="rounded-sm border border-brand/60 px-2 py-0.5 text-xs font-semibold text-brand">{tag(p)}</span>
           </Link>
         ))}
       </div>
@@ -417,15 +377,15 @@ function PromoTicker({ variant = TICKER_VARIANT }: { variant?: number }) {
   // 3) شريط "عاجل" بإخراج قنوات الأخبار: علامة ثابتة + نص يتحرك
   if (variant === 3) return (
     <div className="mx-auto max-w-7xl px-3 sm:px-4">
-      <div className="flex overflow-hidden rounded-xl border border-white/15 bg-deep text-white" dir="ltr" role="region" aria-label={label}>
-        <div dir={dir} className="z-20 flex shrink-0 items-center gap-2 bg-brand px-4 text-[13px] font-extrabold text-on-brand">
-          <span className="relative flex size-2"><span className="absolute inline-flex size-full animate-ping rounded-full bg-on-brand/60" /><span className="relative size-2 rounded-full bg-on-brand" /></span>{label}
+      <div className="flex overflow-hidden rounded-sm border border-white/15 bg-deep text-white" dir="ltr" role="region" aria-label={label}>
+        <div dir={dir} className="z-20 flex shrink-0 items-center gap-2 bg-accent-fill px-4 text-xs font-extrabold text-white">
+          <span className="relative flex size-2"><span className="absolute inline-flex size-full animate-ping rounded-sm bg-white/60" /><span className="relative size-2 rounded-sm bg-white" /></span>{label}
         </div>
         <div className="ticker relative min-w-0 flex-1 overflow-hidden">
           {fade('from-deep')}
           {track((p, i) => (
-            <Link key={i} to={p.to} dir={dir} className="flex shrink-0 items-center gap-2 px-5 py-2 text-[13px] hover:text-brand">
-              <b className="text-brand">{name(p)}</b><span className="text-white/75">{offer(p)}</span><b>{tag(p)}</b><span className="ms-3 text-white/25" aria-hidden>|</span>
+            <Link key={i} to={p.to} dir={dir} className="flex shrink-0 items-center gap-2 px-5 py-2 text-xs hover:text-accent">
+              <b className="text-accent">{name(p)}</b><span className="text-white/75">{offer(p)}</span><b>{tag(p)}</b><span className="ms-3 text-white/25" aria-hidden>|</span>
             </Link>
           ))}
         </div>
@@ -437,8 +397,8 @@ function PromoTicker({ variant = TICKER_VARIANT }: { variant?: number }) {
   return (
     <div className="ticker relative overflow-hidden py-1" dir="ltr" role="region" aria-label={label}>
       {track((p, i) => (
-        <Link key={i} to={p.to} dir={dir} className="mx-1.5 flex shrink-0 items-center gap-2.5 rounded-full bg-white py-1.5 ps-1.5 pe-4 text-[13px] text-deep shadow-md transition hover:-translate-y-0.5">
-          <span className="rounded-full bg-brand px-2.5 py-1 text-[11px] font-extrabold">{tag(p)}</span><b>{name(p)}</b><span className="text-deep/60">{offer(p)}</span>
+        <Link key={i} to={p.to} dir={dir} className="mx-1.5 flex shrink-0 items-center gap-2.5 rounded-sm bg-white py-1.5 ps-1.5 pe-4 text-xs text-deep shadow-md transition hover:-translate-y-0.5">
+          <span className="rounded-sm bg-brand px-2.5 py-1 text-xs font-extrabold">{tag(p)}</span><b>{name(p)}</b><span className="text-deep/60">{offer(p)}</span>
         </Link>
       ))}
     </div>
@@ -447,5 +407,5 @@ function PromoTicker({ variant = TICKER_VARIANT }: { variant?: number }) {
 
 export default function Home() {
   const { t } = usePrefs();
-  return (<><Hero /><Start /><ListingRow title={t('عقارات للبيع', 'Properties for Sale')} query="listingType=sale" to="/properties?listingType=sale" /><ListingRow title={t('عقارات للإيجار', 'Properties for Rent')} query="listingType=rent" to="/properties?listingType=rent" /><Intro /><Services /><Featured /><How /><Stats /><Trust /><InvestTeaser /><Faq /><Cta /></>);
+  return (<><VideoPortal /><div className="relative z-10 -mt-[100svh] rounded-t-3xl bg-bg shadow-[0_-24px_50px_-20px_rgb(0_0_0/.35)]"><Start /><ListingGrid eyebrow={t('للتملّك', 'To own')} title={t('عقارات للبيع', 'Properties for Sale')} query="listingType=sale" to="/properties?listingType=sale" /><ListingGrid soft eyebrow={t('للسكن', 'To live in')} title={t('عقارات للإيجار', 'Properties for Rent')} query="listingType=rent" to="/properties?listingType=rent" /><LiveAuctions /><Intro /><How /><Stats /><Trust /><Services /><InvestTeaser /><Faq /><Cta /></div></>);
 }

@@ -2,15 +2,15 @@
 // بعد النجاح نرجع المستخدم للصفحة التي كان فيها (?next=...)
 import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
-import { motion } from 'motion/react';
-import { ArrowLeft, Building2, Eye, EyeOff, ShieldCheck, UserRound, UserCog } from 'lucide-react';
+import { motion, useReducedMotion } from 'motion/react';
+import { Lock, Mail, ShieldCheck, Eye, EyeOff, User } from 'lucide-react';
 import { Logo } from '@/components/Logo';
 import { Button } from '@/components/ui/button';
 import { Field, Input } from '@/components/ui/field';
-import { Badge } from '@/components/ui/misc';
 import { LangSwitch, DisplayMenu } from '@/components/PrefsMenu';
 import { usePrefs } from '@/providers/prefs';
 import { useAuth } from '@/providers/auth';
+import { useApi } from '@/lib/useApi';
 import { cn } from '@/lib/utils';
 
 function safeNext(n: string | null) {
@@ -30,49 +30,66 @@ function authError(code: string, message: string, t: (a: string, e: string) => s
 }
 
 function Shell({ mode, children }: { mode: 'login' | 'signup'; children: React.ReactNode }) {
-  const { t } = usePrefs();
-  const nav = useNavigate();
+  const { t, num } = usePrefs();
+  const [sp] = useSearchParams();
+  const reduce = useReducedMotion();
+  const { data: stats } = useApi<{ activeListings: number; completedDeals: number; members: number }>('/stats');
+  const qs = sp.get('next') ? `?next=${encodeURIComponent(safeNext(sp.get('next')))}` : '';
+  const tabs = [['login', t('تسجيل الدخول', 'Sign in'), `/login${qs}`], ['signup', t('حساب جديد', 'New account'), `/signup${qs}`]] as const;
   return (
-    <div className="grid min-h-screen lg:grid-cols-2">
-      {/* الجانب البصري: صورة حقيقية + رسالة الهوية */}
-      <div className="relative hidden overflow-hidden bg-deep lg:block">
-        <img src="/img/riyadh-night.jpg" alt="" className="absolute inset-0 size-full object-cover" />
-        <div className="absolute inset-0 bg-gradient-to-t from-deep via-deep/55 to-deep/30" />
-        <button onClick={() => nav('/')} aria-label={t('رجوع', 'Back')} className="absolute start-6 top-6 z-10 grid size-10 place-items-center rounded-full bg-black/25 text-white backdrop-blur transition hover:bg-black/40"><ArrowLeft className="size-5 rtl:rotate-180" /></button>
-        <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8 }} className="absolute inset-x-0 bottom-0 p-10 text-white xl:p-14">
-          <Logo markClass="size-12" className="mb-8 text-white" />
-          <h2 className="max-w-md text-4xl font-bold leading-tight xl:text-5xl">{mode === 'login' ? t('أهلاً بعودتك. صفقاتك بانتظارك.', 'Welcome back. Your deals are waiting.') : t('ابدأ صفقتك الأولى بضمان.', 'Start your first protected deal.')}</h2>
-          <ul className="mt-6 space-y-2 text-sm text-white/75">
-            {[[t('عقد موثّق بختم وتوقيع إلكتروني', 'Sealed contract with e-signature')], [t('تأكيد التحويل والاستلام من الطرفين', 'Transfer & receipt confirmed by both sides')], [t('تقييمات حقيقية بعد كل صفقة', 'Real reviews after every deal')]].map(([x]) => (
-              <li key={x} className="flex items-center gap-2"><ShieldCheck className="size-4 text-brand" />{x}</li>
-            ))}
+    <div className="relative grid min-h-svh bg-deep lg:grid-cols-[1fr_auto]">
+      <video className="fixed inset-0 size-full object-cover" autoPlay={!reduce} loop muted playsInline poster="/img/hero-poster-jeddah.jpg" aria-hidden="true"><source src="/video/hero-720.mp4" type="video/mp4" media="(max-width: 767px)" /><source src="/video/hero-1080.mp4" type="video/mp4" /></video>
+
+      {/* رسالة الهوية فوق الفيديو */}
+      <div className="relative hidden flex-col justify-end p-10 text-white lg:flex xl:p-14">
+        <div aria-hidden className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black/70 to-transparent ltr:[mask-image:linear-gradient(to_left,transparent,#000_35%)] rtl:[mask-image:linear-gradient(to_right,transparent,#000_35%)]" />
+        <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8 }} className="relative">
+          <h2 className="max-w-xl text-4xl font-semibold leading-tight [text-shadow:0_2px_20px_rgb(0_0_0/.5)] xl:text-5xl">{mode === 'login' ? t('أهلاً بعودتك، صفقاتك بانتظارك', 'Welcome back, your deals are waiting') : t('ابدأ صفقتك الأولى بضمان', 'Start your first protected deal')}</h2>
+          <ul className="mt-5 space-y-2 font-medium [text-shadow:0_1px_10px_rgb(0_0_0/.6)]">
+            {[t('عقد موثّق بختم وتوقيع إلكتروني', 'Sealed contract with e-signature'), t('تأكيد التحويل والاستلام من الطرفين', 'Transfer & receipt confirmed by both sides'), t('تقييمات حقيقية بعد كل صفقة', 'Real reviews after every deal')].map((x) => <li key={x} className="flex items-center gap-2"><ShieldCheck className="size-5 shrink-0 text-accent" />{x}</li>)}
           </ul>
+          {stats && (
+            <dl className="mt-8 flex gap-10">
+              {[[stats.activeListings, t('عقار نشط', 'Active listings')], [stats.members, t('عضو', 'Members')], [stats.completedDeals, t('صفقة مكتملة', 'Completed deals')]].map(([n, l]) => <div key={String(l)}><dd className="num text-4xl font-bold text-accent">{num(Number(n))}</dd><dt className="mt-1 text-sm font-medium">{l}</dt></div>)}
+            </dl>
+          )}
         </motion.div>
       </div>
-      {/* النموذج */}
-      <div className="relative flex flex-col bg-bg">
-        <div className="flex items-center justify-between p-5">
-          <Link to="/" className="lg:invisible"><Logo /></Link>
-          <div className="flex items-center gap-1"><LangSwitch /><DisplayMenu /></div>
-        </div>
-        <div className="flex flex-1 items-center justify-center px-5 pb-12">
-          <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }} className="w-full max-w-md">{children}</motion.div>
-        </div>
+
+      {/* البطاقة */}
+      <div className="relative flex min-h-svh w-full flex-col justify-center p-4 sm:p-8 lg:w-[34rem]">
+        <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }} className="mx-auto w-full max-w-md rounded-3xl border border-white/50 bg-white/25 p-6 text-deep shadow-2xl backdrop-blur-xl sm:p-9 [&_input]:bg-white/55 [&_p]:text-deep">
+          <div className="mb-6 flex items-center justify-between">
+            <Link to="/" aria-label={t('ضامن — الرئيسية', 'Dhamin — Home')}><Logo /></Link>
+            <div className="flex items-center gap-1"><LangSwitch /><DisplayMenu /></div>
+          </div>
+          <div className="mb-6 flex gap-1 rounded-xl bg-white/30 p-1" role="tablist">
+            {tabs.map(([id, label, to]) => (
+              <Link key={id} to={to} role="tab" aria-selected={mode === id} className={cn('flex-1 rounded-lg py-2.5 text-center text-sm font-semibold transition-colors', mode === id ? 'bg-brand text-on-brand' : 'text-deep hover:bg-white/50')}>{label}</Link>
+            ))}
+          </div>
+          {children}
+        </motion.div>
       </div>
     </div>
   );
+}
+
+// حقل بأيقونة في بدايته
+function IconInput({ icon: I, children }: { icon: typeof Mail; children: React.ReactNode }) {
+  return <div className="relative [&_input]:ps-11"><I aria-hidden className="pointer-events-none absolute start-4 top-1/2 z-10 size-[1.1rem] -translate-y-1/2 text-muted" />{children}</div>;
 }
 
 function PasswordInput({ id, value, onChange, autoComplete }: { id: string; value: string; onChange: (v: string) => void; autoComplete: string }) {
   const { t } = usePrefs();
   const [show, setShow] = useState(false);
   return (
-    <div className="relative">
+    <IconInput icon={Lock}>
       <Input id={id} type={show ? 'text' : 'password'} value={value} onChange={(e) => onChange(e.target.value)} required minLength={8} autoComplete={autoComplete} className="pe-12" dir="ltr" />
-      <button type="button" onClick={() => setShow((s) => !s)} aria-label={show ? t('إخفاء كلمة المرور', 'Hide password') : t('إظهار كلمة المرور', 'Show password')} className="absolute end-2 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-full text-muted hover:bg-surface-2">
+      <button type="button" onClick={() => setShow((s) => !s)} aria-label={show ? t('إخفاء كلمة المرور', 'Hide password') : t('إظهار كلمة المرور', 'Show password')} className="absolute end-2 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-sm text-muted hover:bg-surface-2">
         {show ? <EyeOff className="size-5" /> : <Eye className="size-5" />}
       </button>
-    </div>
+    </IconInput>
   );
 }
 
@@ -98,10 +115,10 @@ export function Login() {
   }
   return (
     <Shell mode="login">
-      <h1 className="text-3xl font-bold">{t('تسجيل الدخول', 'Sign in')}</h1>
-      <p className="mt-2 text-muted">{t('ما عندك حساب؟', "Don't have an account?")}{' '}<Link to={`/signup${sp.get('next') ? `?next=${encodeURIComponent(next)}` : ''}`} className="font-semibold text-brand-text hover:underline">{t('أنشئ حساباً', 'Create one')}</Link></p>
-      <form onSubmit={submit} className="mt-8 space-y-5">
-        <Field label={t('البريد الإلكتروني', 'Email')}>{(id) => <Input id={id} type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" dir="ltr" placeholder="name@example.com" />}</Field>
+      <h1 className="text-2xl font-semibold">{t('تسجيل الدخول', 'Sign in')}</h1>
+      <p className="mt-2 text-sm text-muted">{t('أدخل بياناتك لمتابعة صفقاتك.', 'Enter your details to continue your deals.')}</p>
+      <form onSubmit={submit} className="mt-6 space-y-4">
+        <Field label={t('البريد الإلكتروني', 'Email')}>{(id) => <IconInput icon={Mail}><Input id={id} type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" dir="ltr" placeholder="name@example.com" /></IconInput>}</Field>
         <Field label={t('كلمة المرور', 'Password')}>{(id) => <PasswordInput id={id} value={password} onChange={setPassword} autoComplete="current-password" />}</Field>
         {err && <p role="alert" className="rounded-xl border border-brand/50 bg-brand-soft px-4 py-3 text-sm font-medium">{err}</p>}
         <Button type="submit" size="lg" className="w-full" loading={busy}>{t('دخول', 'Sign in')}</Button>
@@ -120,15 +137,11 @@ export function Signup() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [agree, setAgree] = useState(false);
+  const [role, setRole] = useState<'member' | 'advisor'>(sp.get('role') === 'advisor' ? 'advisor' : 'member');
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  if (user) return <Navigate to={next} replace />;
+  if (user) return <Navigate to={role === 'advisor' ? '/app/consult/apply' : next} replace />;
 
-  const types = [
-    { id: 'individual', icon: UserRound, ar: 'فرد', en: 'Individual', on: true },
-    { id: 'company', icon: Building2, ar: 'شركة', en: 'Company', on: false },
-    { id: 'staff', icon: UserCog, ar: 'موظف', en: 'Staff', on: false },
-  ];
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -137,25 +150,28 @@ export function Signup() {
     const r = await signUp(name.trim(), email.trim(), password);
     setBusy(false);
     if (!r.ok) return setErr(authError(r.code, r.message, t));
-    nav(next === '/app' ? '/app/profile' : next, { replace: true });
+    nav(role === 'advisor' ? '/app/consult/apply' : next === '/app' ? '/app/profile' : next, { replace: true });
   }
   return (
     <Shell mode="signup">
-      <h1 className="text-3xl font-bold">{t('إنشاء حساب', 'Create account')}</h1>
-      <p className="mt-2 text-muted">{t('عندك حساب؟', 'Already have an account?')}{' '}<Link to={`/login${sp.get('next') ? `?next=${encodeURIComponent(next)}` : ''}`} className="font-semibold text-brand-text hover:underline">{t('سجّل الدخول', 'Sign in')}</Link></p>
-      <div className="mt-6 grid grid-cols-3 gap-2" role="radiogroup" aria-label={t('نوع الحساب', 'Account type')}>
-        {types.map(({ id, icon: I, ar, en, on }) => (
-          <div key={id} role="radio" aria-checked={on} aria-disabled={!on} className={cn('relative flex flex-col items-center gap-1.5 rounded-md border p-3 text-sm font-semibold', on ? 'border-brand bg-brand-soft' : 'border-line opacity-60')}>
-            <I className="size-5" />{t(ar, en)}
-            {!on && <Badge tone="dark" className="absolute -top-2.5 !px-2 !py-0.5 text-[10px]">{t('قريباً', 'Soon')}</Badge>}
+      <h1 className="text-2xl font-semibold">{t('إنشاء حساب', 'Create account')}</h1>
+      <p className="mt-2 text-sm text-muted">{t('دقيقة واحدة وتبدأ صفقتك.', 'One minute and your deal begins.')}</p>
+      <form onSubmit={submit} className="mt-6 space-y-4">
+        <fieldset>
+          <legend className="mb-2 text-sm font-semibold">{t('نوع الحساب', 'Account type')}</legend>
+          <div className="grid grid-cols-2 gap-1 rounded-xl bg-white/30 p-1">
+            {([['member', t('عميل', 'Member')], ['advisor', t('مستشار عقاري', 'Real estate advisor')]] as const).map(([id, label]) => (
+              <label key={id} className={cn('cursor-pointer rounded-lg py-2.5 text-center text-sm font-semibold transition-colors focus-within:ring-2 focus-within:ring-brand', role === id ? 'bg-brand text-on-brand' : 'text-deep hover:bg-white/50')}>
+                <input type="radio" name="role" className="sr-only" checked={role === id} onChange={() => setRole(id)} />{label}
+              </label>
+            ))}
           </div>
-        ))}
-      </div>
-      <form onSubmit={submit} className="mt-6 space-y-5">
-        <Field label={t('الاسم الكامل', 'Full name')}>{(id) => <Input id={id} value={name} onChange={(e) => setName(e.target.value)} required minLength={3} maxLength={60} autoComplete="name" />}</Field>
-        <Field label={t('البريد الإلكتروني', 'Email')}>{(id) => <Input id={id} type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" dir="ltr" placeholder="name@example.com" />}</Field>
+          {role === 'advisor' && <p className="mt-2 text-sm text-muted">{t('بعد إنشاء الحساب ترفق رخصة فال وصورة الهوية، ويراجع فريقنا طلبك خلال 24 ساعة.', 'After signing up you attach your FAL license and ID, and our team reviews it within 24 hours.')}</p>}
+        </fieldset>
+        <Field label={t('الاسم الكامل', 'Full name')}>{(id) => <IconInput icon={User}><Input id={id} value={name} onChange={(e) => setName(e.target.value)} required minLength={3} maxLength={60} autoComplete="name" /></IconInput>}</Field>
+        <Field label={t('البريد الإلكتروني', 'Email')}>{(id) => <IconInput icon={Mail}><Input id={id} type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" dir="ltr" placeholder="name@example.com" /></IconInput>}</Field>
         <Field label={t('كلمة المرور', 'Password')} hint={t('8 أحرف على الأقل', 'At least 8 characters')}>{(id) => <PasswordInput id={id} value={password} onChange={setPassword} autoComplete="new-password" />}</Field>
-        <label className="flex items-start gap-3 text-sm text-muted"><input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} required className="mt-1 size-4 accent-[var(--brand)]" />{t('أوافق على شروط الاستخدام وسياسة الخصوصية.', 'I agree to the terms of use and privacy policy.')}</label>
+        <label className="flex items-start gap-3 text-sm text-muted"><input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} required className="mt-1 size-4 accent-[var(--brand)]" /><span>{t('أوافق على شروط الاستخدام و', 'I agree to the terms of use and ')}<Link to="/privacy" target="_blank" className="font-medium text-brand-text underline">{t('سياسة الخصوصية', 'privacy policy')}</Link>.</span></label>
         {err && <p role="alert" className="rounded-xl border border-brand/50 bg-brand-soft px-4 py-3 text-sm font-medium">{err}</p>}
         <Button type="submit" size="lg" className="w-full" loading={busy} disabled={!agree}>{t('إنشاء الحساب', 'Create account')}</Button>
       </form>

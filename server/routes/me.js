@@ -1,8 +1,8 @@
 import { Hono } from 'hono';
 import { z } from 'zod';
 import { eq, and, count } from 'drizzle-orm';
-import { db, user, profiles, properties, favorites } from '../db/index.js';
-import { requireAuth, readJson, parse } from '../lib/http.js';
+import { db, user, profiles, properties, favorites, advisors, consultSessions } from '../db/index.js';
+import { requireAuth, readJson, parse, isAdmin } from '../lib/http.js';
 import { LIMITS } from '../lib/constants.js';
 import { countOpenDeals } from '../lib/dealLogic.js';
 import { ratingOf, completedDealsCount } from '../lib/userStats.js';
@@ -57,6 +57,9 @@ me.get('/', async (c) => {
   const rating = await ratingOf(u.id);
   const [{ n: favs }] = await db.select({ n: count() }).from(favorites).where(eq(favorites.userId, u.id));
 
+  const [advisor] = await db.select({ status: advisors.status }).from(advisors).where(eq(advisors.userId, u.id));
+  const [{ n: consultRequests }] = await db.select({ n: count() }).from(consultSessions).where(and(eq(consultSessions.advisorId, u.id), eq(consultSessions.status, 'requested')));
+
   const first = u.name.trim().split(/\s+/)[0];
   return c.json({
     user: { id: u.id, name: u.name, email: u.email, emailVerified: u.emailVerified, accountType: u.accountType, phone: u.phone },
@@ -65,6 +68,9 @@ me.get('/', async (c) => {
     welcome: { ar: `مرحباً ${first}`, en: `Welcome, ${first}` },
     limits,
     usage: { activeListings, activeDeals },
+    isAdmin: isAdmin(u),
+    advisorStatus: advisor?.status ?? null,
+    consultRequests,
   });
 });
 

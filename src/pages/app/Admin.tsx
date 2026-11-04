@@ -6,6 +6,7 @@ import { useToast } from '@/providers/toast';
 import { useApi } from '@/lib/useApi';
 import { api, errText } from '@/lib/api';
 import { Spinner } from '@/components/ui/misc';
+import { AdvisorReview } from '@/components/consult/AdvisorReview';
 import { cn } from '@/lib/utils';
 
 type Row = Record<string, any>;
@@ -68,7 +69,7 @@ export default function Admin() {
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <header>
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-brand-text rtl:tracking-normal">{t('للمشرفين فقط', 'Admins only')}</p>
+        <p className="text-base font-semibold uppercase tracking-[0.18em] text-brand-text rtl:tracking-normal">{t('للمشرفين فقط', 'Admins only')}</p>
         <h1 className="mt-2 text-3xl font-bold tracking-tight md:text-5xl">{t('لوحة الأدمن', 'Admin')}</h1>
       </header>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-6">
@@ -76,6 +77,7 @@ export default function Admin() {
           <div key={k} className="rounded-2xl border border-line bg-surface p-4"><p className="num text-2xl font-bold">{v}</p><p className="text-xs text-muted">{k}</p></div>
         ))}
       </div>
+      <AdvisorReview />
       <div className="flex flex-wrap gap-2">
         {TABS.map((x) => (
           <button key={x.id} onClick={() => { setTab(x.id); setEditing(null); setConfirmId(null); }} className={cn('rounded-full px-4 py-2 text-sm font-semibold transition', tab === x.id ? 'bg-brand text-on-brand' : 'border border-line hover:bg-surface-2')}>

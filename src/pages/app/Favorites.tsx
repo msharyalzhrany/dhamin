@@ -3,7 +3,7 @@ import { AlertCircle, Heart, Search } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Button, LinkButton } from '@/components/ui/button';
 import { EmptyState, Skeleton } from '@/components/ui/misc';
-import { PropertyFlipCard } from '@/components/PropertyCard';
+import { PropertyCard } from '@/components/PropertyCard';
 import { usePrefs } from '@/providers/prefs';
 import { useToast } from '@/providers/toast';
 import { useAuth } from '@/providers/auth';
@@ -35,10 +35,10 @@ export default function Favorites() {
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <header>
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-brand-text rtl:tracking-normal">{t('محفوظاتي', 'Saved')}</p>
+        <p className="text-base font-semibold uppercase tracking-[0.18em] text-brand-text rtl:tracking-normal">{t('محفوظاتي', 'Saved')}</p>
         <h1 className="mt-2 text-3xl font-bold tracking-tight md:text-5xl">{t('المفضلة', 'Favorites')} {data && <span className="num text-muted">({num(items.length)})</span>}</h1>
       </header>
-      {loading && !data && <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-[500px] rounded-3xl" />)}</div>}
+      {loading && !data && <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-[26rem] rounded-3xl" />)}</div>}
       {error != null && !data && (
         <div className="flex flex-col items-center gap-3 rounded-3xl border border-line bg-surface p-10 text-center" role="alert">
           <AlertCircle className="size-8" /><p className="font-semibold">{errText(error, lang)}</p>
@@ -53,7 +53,7 @@ export default function Favorites() {
         <AnimatePresence>
           {items.map((p) => (
             <motion.div key={p.id} layout initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.9 }}>
-              <PropertyFlipCard p={{ ...p, isFavorite: true }} onFavorite={remove} />
+              <PropertyCard p={{ ...p, isFavorite: true }} onFavorite={remove} />
             </motion.div>
           ))}
         </AnimatePresence>

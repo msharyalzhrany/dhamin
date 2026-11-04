@@ -26,13 +26,16 @@ export type Me = {
   welcome: { ar: string; en: string };
   limits: { activeListings: number; activeDeals: number };
   usage: { activeListings: number; activeDeals: number };
+  isAdmin: boolean;
+  advisorStatus: 'pending' | 'approved' | 'rejected' | null;
+  consultRequests: number;
 };
 export type DealStatus = 'negotiating' | 'agreed' | 'awaiting_signatures' | 'awaiting_transfer' | 'awaiting_receipt' | 'completed' | 'cancelled' | 'disputed';
 export type NextAction = 'accept' | 'wait' | 'sign' | 'wait_signature' | 'confirm_transfer' | 'wait_transfer' | 'confirm_receipt' | 'wait_receipt' | 'review' | null;
 export type DealItem = {
   id: string; status: DealStatus; kind: 'sale' | 'rent' | 'invest'; agreedPrice: number; durationMonths: number | null;
   role: 'owner' | 'counterparty'; payerIsMe: boolean; proposedBy: string;
-  property: { id: string; title: string; cover: string | null };
+  property: { id: string; title: string; cover: string | null; listingType?: string; propertyType?: string; district?: string };
   other: { id: string; name: string; avatarUrl: string | null };
   conversationId: string; contractNumber: string | null; nextAction: NextAction; createdAt: string; updatedAt: string;
 };

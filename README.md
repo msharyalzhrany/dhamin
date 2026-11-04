@@ -45,7 +45,7 @@ PROJECT 379/
 1. ارفع المشروع على GitHub (الـ `.gitignore` يمنع رفع `.env` و`data`).
 2. Railway → New Project → Deploy from GitHub.
 3. أضف **Volume** مركّب على `/data`.
-4. Variables: `BETTER_AUTH_SECRET` (نص عشوائي ≥32)، `BETTER_AUTH_URL=https://اسم-موقعك`، `DATABASE_URL=file:/data/dhamin.db`، `UPLOAD_DIR=/data/uploads`، (اختياري) `GEMINI_API_KEY`.
+4. Variables: `BETTER_AUTH_SECRET` (نص عشوائي ≥32)، `BETTER_AUTH_URL=https://اسم-موقعك`، `DATABASE_URL=file:/data/dhamin.db`، `UPLOAD_DIR=/data/uploads`، `PRIVATE_UPLOAD_DIR=/data/private-docs`، `ADMIN_EMAILS=بريد المشرف`، (اختياري) `GEMINI_API_KEY`.
 5. Build: `npm install && npm run build` — Start: `npm start`.
 6. Settings → Networking → Generate Domain، أو Custom Domain (يعطيك CNAME وTXT تضيفهما عند مزوّد الدومين) ثم غيّر `BETTER_AUTH_URL` لدومينك.
 

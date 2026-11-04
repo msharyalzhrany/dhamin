@@ -4,7 +4,7 @@ import { useSearchParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { ChevronLeft, ChevronRight, Home, RotateCcw, SlidersHorizontal, X } from 'lucide-react';
 import { api, errText } from '@/lib/api';
-import { PropertyFlipCard } from '@/components/PropertyCard';
+import { PropertyCard } from '@/components/PropertyCard';
 import { Button } from '@/components/ui/button';
 import { EmptyState, Skeleton } from '@/components/ui/misc';
 import { Select } from '@/components/ui/field';
@@ -101,22 +101,23 @@ export default function Properties() {
   return (
     <div>
       {/* شريط العنوان */}
-      <section className="relative overflow-hidden bg-deep pb-10 pt-28 text-white md:pb-14 md:pt-36">
-        <div className="bg-grid absolute inset-0" />
+      <section className="dark relative overflow-hidden pb-10 pt-32 text-ink md:pb-14 md:pt-40">
+        <img src="/img/bg-jeddah.jpg" alt="" className="kenburns absolute inset-0 size-full object-cover" />
+        <div className="page-fade absolute inset-0" />
         <div className="relative mx-auto max-w-7xl px-4 sm:px-6">
-          <span className="text-xs font-semibold uppercase tracking-[0.18em] text-brand">{t('تصفّح', 'Explore')}</span>
-          <h1 className="mt-3 text-3xl font-bold leading-tight tracking-tight md:text-5xl">{t('تصفّح عقارات جدة', 'Browse Jeddah properties')}</h1>
-          <p className="mt-3 flex items-center gap-2 text-base text-mist/80">
-            <span className="num rounded-full bg-brand px-3 py-0.5 text-sm font-bold text-on-brand" aria-live="polite">{data ? num(total) : '…'}</span>
+          <span className="eyebrow-line text-lg font-semibold text-brand-text md:text-xl [&::after]:hidden">{t('تصفّح', 'Explore')}</span>
+          <h1 className="mt-4 text-4xl font-semibold leading-tight md:text-6xl">{t('تصفّح عقارات جدة', 'Browse Jeddah properties')}</h1>
+          <p className="mt-3 flex items-center gap-2 text-base text-muted">
+            <span className="num rounded-sm bg-brand px-3 py-0.5 text-sm font-bold text-on-brand" aria-live="polite">{data ? num(total) : '…'}</span>
             {t('عقار متاح للأفراد في جدة', 'properties available from individuals in Jeddah')}
           </p>
-          <div role="tablist" aria-label={t('نوع الإعلان', 'Listing type')} className="mt-7 flex w-full gap-1 rounded-full sm:inline-flex sm:w-auto border border-white/15 bg-white/5 p-1">
+          <div role="tablist" aria-label={t('نوع الإعلان', 'Listing type')} className="mt-7 flex w-full gap-1 rounded-sm sm:inline-flex sm:w-auto border border-line bg-surface/80 p-1 backdrop-blur">
             {tabs.map((x) => {
               const on = (lt ?? '') === x.id;
               return (
                 <button key={x.id} role="tab" aria-selected={on} onClick={() => update({ listingType: x.id || null })}
-                  className={cn('relative h-11 min-w-0 flex-1 rounded-full px-2 text-sm sm:flex-none sm:px-5 font-semibold transition-colors', on ? 'text-on-brand' : 'text-mist/80 hover:text-white')}>
-                  {on && <motion.span layoutId="browse-tab" className="absolute inset-0 rounded-full bg-brand" transition={{ type: 'spring', damping: 28, stiffness: 340 }} />}
+                  className={cn('relative h-11 min-w-0 flex-1 rounded-sm px-2 text-sm sm:flex-none sm:px-5 font-semibold transition-colors', on ? 'text-on-brand' : 'text-muted hover:text-ink')}>
+                  {on && <motion.span layoutId="browse-tab" className="absolute inset-0 rounded-sm bg-brand" transition={{ type: 'spring', damping: 28, stiffness: 340 }} />}
                   <span className="relative">{t(x.ar, x.en)}</span>
                 </button>
               );
@@ -128,7 +129,7 @@ export default function Properties() {
       <div className="mx-auto grid max-w-7xl gap-8 px-4 py-8 sm:px-6 lg:grid-cols-[19.5rem_minmax(0,1fr)] lg:py-12">
         {/* الشريط الجانبي */}
         <aside className="hidden lg:block">
-          <div className="sticky top-24 max-h-[calc(100vh-7rem)] overflow-y-auto rounded-lg border border-line bg-surface p-6 shadow-card">
+          <div className="sticky top-24 max-h-[calc(100vh-7rem)] overflow-y-auto rounded-2xl border border-line bg-surface p-6 shadow-card">
             <h2 className="mb-5 flex items-center gap-2 text-lg font-bold"><SlidersHorizontal className="size-5 text-brand-text" />{t('الفلاتر', 'Filters')}</h2>
             <FilterPanel params={params} update={update} reset={reset} />
           </div>
@@ -139,10 +140,10 @@ export default function Properties() {
           <div className="flex flex-wrap items-center gap-3">
             <Button variant="outline" className="lg:hidden" onClick={() => setSheet(true)}>
               <SlidersHorizontal className="size-4" />{t('الفلاتر', 'Filters')}
-              {chips.length > 0 && <span className="num grid size-5 place-items-center rounded-full bg-brand text-xs text-on-brand">{chips.length}</span>}
+              {chips.length > 0 && <span className="num grid size-5 place-items-center rounded-sm bg-brand text-xs text-on-brand">{chips.length}</span>}
             </Button>
             <p className="text-sm text-muted">
-              {data ? <><span className="num font-bold text-ink">{num(total)}</span> {t('نتيجة', 'results')}</> : t('جارٍ التحميل…', 'Loading…')}
+              {data ? <><span className="num font-bold text-ink">{num(total)}</span> {t('نتيجة', 'results')}</> : t('جاري التحميل…', 'Loading…')}
             </p>
             <label className="ms-auto flex items-center gap-2 text-sm">
               <span className="hidden text-muted sm:inline">{t('الترتيب', 'Sort')}</span>
@@ -160,13 +161,13 @@ export default function Properties() {
                 {chips.map((c) => (
                   <motion.li key={c.key} layout initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.8 }}>
                     <button onClick={() => update(c.clear)} aria-label={`${t('إزالة', 'Remove')} ${c.label}`}
-                      className="num flex min-h-9 items-center gap-1.5 rounded-full bg-brand-soft py-1.5 ps-3.5 pe-2.5 text-sm font-medium text-brand-text transition hover:brightness-95">
+                      className="num flex min-h-9 items-center gap-1.5 rounded-sm bg-brand-soft py-1.5 ps-3.5 pe-2.5 text-sm font-medium text-brand-text transition hover:brightness-95">
                       {c.label}<X className="size-3.5" />
                     </button>
                   </motion.li>
                 ))}
               </AnimatePresence>
-              <li><button onClick={reset} className="flex min-h-9 items-center gap-1.5 rounded-full px-3 text-sm font-medium text-muted underline-offset-4 hover:text-ink hover:underline"><RotateCcw className="size-3.5" />{t('مسح الكل', 'Clear all')}</button></li>
+              <li><button onClick={reset} className="flex min-h-9 items-center gap-1.5 rounded-sm px-3 text-sm font-medium text-muted underline-offset-4 hover:text-ink hover:underline"><RotateCcw className="size-3.5" />{t('مسح الكل', 'Clear all')}</button></li>
             </ul>
           )}
 
@@ -175,7 +176,7 @@ export default function Properties() {
               <EmptyState icon={<Home className="size-6" />} title={t('تعذّر تحميل العقارات', 'Could not load properties')} text={errText(error, lang)}
                 action={<Button onClick={() => setTick((x) => x + 1)}>{t('إعادة المحاولة', 'Try again')}</Button>} />
             ) : !data ? (
-              <Grid>{Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="mx-auto h-[500px] w-full max-w-[380px] rounded-lg" />)}</Grid>
+              <Grid>{Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-[26rem] w-full rounded-lg" />)}</Grid>
             ) : data.items.length === 0 ? (
               <EmptyState icon={<Home className="size-6" />} title={t('لا توجد عقارات مطابقة', 'No matching properties')}
                 text={t('جرّب تخفيف الفلاتر أو توسيع نطاق السعر.', 'Try loosening the filters or widening the price range.')}
@@ -184,7 +185,7 @@ export default function Properties() {
               <Grid>
                 {data.items.map((p, i) => (
                   <motion.div key={p.id} initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: Math.min(i, 8) * 0.04, ease: [0.22, 1, 0.36, 1] }}>
-                    <PropertyFlipCard p={p} onFavorite={toggleFav} />
+                    <PropertyCard p={p} onFavorite={toggleFav} />
                   </motion.div>
                 ))}
               </Grid>
@@ -217,7 +218,7 @@ function Pagination({ page, pages, onGo }: { page: number; pages: number; onGo: 
   // أرقام الصفحات مع نقاط ... عند الطول
   const list: (number | '…')[] = [];
   for (let i = 1; i <= pages; i++) if (i === 1 || i === pages || Math.abs(i - page) <= 1) list.push(i); else if (list[list.length - 1] !== '…') list.push('…');
-  const base = 'grid h-11 min-w-11 place-items-center rounded-full border border-line bg-surface px-3 text-sm font-semibold transition hover:border-brand/60 disabled:pointer-events-none disabled:opacity-40';
+  const base = 'grid h-11 min-w-11 place-items-center rounded-sm border border-line bg-surface px-3 text-sm font-semibold transition hover:border-brand/60 disabled:pointer-events-none disabled:opacity-40';
   return (
     <nav aria-label={t('التنقّل بين الصفحات', 'Pagination')} className="mt-10 flex flex-wrap items-center justify-center gap-2">
       <button className={cn(base, 'gap-1.5 px-4')} disabled={page <= 1} onClick={() => onGo(page - 1)} aria-label={t('السابق', 'Previous')}>
@@ -252,7 +253,7 @@ function Sheet({ children, footer, title, onClose }: { children: React.ReactNode
         className="absolute inset-x-0 bottom-0 flex max-h-[92vh] flex-col rounded-t-3xl border border-line bg-surface shadow-card">
         <div className="flex items-center justify-between px-5 pb-2 pt-4">
           <h2 className="text-lg font-bold">{title}</h2>
-          <button onClick={onClose} aria-label={t('إغلاق', 'Close')} className="grid size-11 place-items-center rounded-full hover:bg-surface-2"><X className="size-5" /></button>
+          <button onClick={onClose} aria-label={t('إغلاق', 'Close')} className="grid size-11 place-items-center rounded-sm hover:bg-surface-2"><X className="size-5" /></button>
         </div>
         <div className="flex-1 overflow-y-auto px-5 pb-4 pt-2">{children}</div>
         <div className="border-t border-line p-4">{footer}</div>

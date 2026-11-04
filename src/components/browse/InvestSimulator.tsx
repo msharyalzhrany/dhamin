@@ -1,5 +1,6 @@
 // محاكي الاستثمار: يحسب الربح المتوقع (ربح بسيط) ويرسم نمو القيمة شهراً بشهر بـ SVG مكتوب يدوياً
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useListingTitle } from '@/components/ListingTitle';
 import { motion } from 'motion/react';
 import { Info } from 'lucide-react';
 import { Select } from '@/components/ui/field';
@@ -12,6 +13,7 @@ export function calcSim(amount: number, retPct: number, months: number) {
 }
 
 export function InvestSimulator({ items, selectedId, onSelect }: { items: Property[]; selectedId: string; onSelect: (id: string) => void }) {
+  const listingTitle = useListingTitle();
   const { t, money, num } = usePrefs();
   const p = items.find((x) => x.id === selectedId) ?? items[0];
   const inv = p?.investment;
@@ -33,11 +35,11 @@ export function InvestSimulator({ items, selectedId, onSelect }: { items: Proper
   ];
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] [&>*]:min-w-0">
       <div className="space-y-5 rounded-3xl border border-line bg-surface p-6 shadow-card">
         <label className="block space-y-2">
           <span className="text-sm font-semibold">{t('اختر الفرصة', 'Choose an opportunity')}</span>
-          <Select value={p.id} onChange={(e) => onSelect(e.target.value)}>{items.map((x) => <option key={x.id} value={x.id}>{x.title}</option>)}</Select>
+          <Select value={p.id} onChange={(e) => onSelect(e.target.value)}>{items.map((x) => <option key={x.id} value={x.id}>{listingTitle(x)}</option>)}</Select>
         </label>
         <div className="space-y-2">
           <label htmlFor="sim-amount" className="text-sm font-semibold">{t('مبلغ الاستثمار (ريال)', 'Investment amount (SAR)')}</label>
@@ -104,10 +106,10 @@ function GrowthChart({ amount, profit, months }: { amount: number; profit: numbe
         {ticks.map((tk, i) => (
           <g key={i}>
             <line x1={m.s} x2={w - m.e} y1={y(tk)} y2={y(tk)} stroke="var(--line)" strokeDasharray={i ? '3 4' : undefined} />
-            <text x={m.s - 8} y={y(tk) + 4} textAnchor="end" className="num fill-muted text-[0.7rem]">{compact(tk)}</text>
+            <text x={m.s - 8} y={y(tk) + 4} textAnchor="end" className="num fill-muted text-xs">{compact(tk)}</text>
           </g>
         ))}
-        {xt.map((mo) => <text key={mo} x={x(mo)} y={H - 10} textAnchor="middle" className="num fill-muted text-[0.7rem]">{mo === 0 ? '0' : `${num(mo)}${t('ش', 'm')}`}</text>)}
+        {xt.map((mo) => <text key={mo} x={x(mo)} y={H - 10} textAnchor="middle" className="num fill-muted text-xs">{mo === 0 ? '0' : `${num(mo)}${t('ش', 'm')}`}</text>)}
         <motion.path key={`${amount}-${profit}-${months}`} d={area} fill="url(#gfill)" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.6 }} />
         <motion.path key={`l${amount}-${profit}-${months}`} d={line} fill="none" stroke="var(--brand)" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.9, ease: 'easeOut' }} />
         <line x1={x(0)} x2={x(months)} y1={y(amount)} y2={y(amount)} stroke="var(--ink)" strokeOpacity={0.5} strokeDasharray="2 5" />

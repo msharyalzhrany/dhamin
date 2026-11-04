@@ -187,3 +187,21 @@ Query (كلها اختيارية): `listingType, propertyType, usage, district, 
 
 ## 11) ملفات ثابتة
 `/uploads/<uuid>.<jpg|png|webp>` الصور المرفوعة · `/img/seed/*.jpg` صور البيانات التجريبية (من public/) · في الإنتاج يُقدَّم `dist/` مع SPA fallback.
+
+## المزادات
+- `GET /api/auctions` قائمة عامة (الجارية أولاً).
+- `GET /api/auctions/mine` مزاداتي ومزايداتي (يتطلب دخول).
+- `GET /api/auctions/:id` التفاصيل وسجل المزايدات.
+- `POST /api/auctions` إنشاء مزاد `{ propertyId, startPrice, minIncrement, days }` على عقار بيع نشط تملكه.
+- `POST /api/auctions/:id/bids` مزايدة `{ amount }`.
+
+## الاستشارات
+- `GET /api/consult/advisors` دليل المستشارين المعتمدين برخصة سارية (عام) · `GET /api/consult/advisors/:id` التفاصيل والتقييمات.
+- `GET /api/consult/application` طلبي · `POST /api/consult/documents` رفع خاص `multipart: kind=license|id, file` (صورة أو PDF حتى 5MB) → `{id}`.
+- `POST /api/consult/application` `{ yearsExperience, dealsCount, activityArea, specialties[], bio, licenseNumber, licenseExpiry, commercialRegister?, licenseDocId, idDocId, pledge:true }`.
+- `PATCH /api/consult/availability` `{ available }` للمعتمدين.
+- `GET /api/consult/sessions` جلساتي · `POST /api/consult/sessions` `{ advisorId, topic }`.
+- `POST /api/consult/sessions/:id/accept|decline|cancel|end`، و`POST .../messages` `{ body }`، و`POST .../review` `{ rating, comment? }` بعد الانتهاء، مرة من كل طرف.
+- `GET /api/consult/sessions/:id/sync?after=` كل ثانيتين: يسجل الوجود ويرجع الرسائل و`otherOnline` و`bothOnline`.
+- للمشرف: `GET /api/admin/advisors` · `GET /api/admin/documents/:id` · `PATCH /api/admin/advisors/:id/checks` · `POST /api/admin/advisors/:id/approve|reject`. لا يُعتمد الطلب قبل اكتمال التأكيدات الثلاثة.
+- المستندات الخاصة في `PRIVATE_UPLOAD_DIR` (الافتراضي `./data/private-docs`) ولا تُخدم عبر `/uploads`.

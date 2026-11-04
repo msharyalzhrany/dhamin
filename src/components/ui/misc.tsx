@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { Loader2, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -11,7 +12,7 @@ export function Badge({ children, tone = 'soft', className }: { children: ReactN
     outline: 'border border-line text-muted',
     dark: 'bg-deep text-white dark:bg-mist dark:text-deep',
   };
-  return <span className={cn('inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold', tones[tone], className)}>{children}</span>;
+  return <span className={cn('inline-flex items-center gap-1 rounded-sm px-2.5 py-1 text-xs font-semibold', tones[tone], className)}>{children}</span>;
 }
 
 export function Spinner({ className }: { className?: string }) {
@@ -24,9 +25,9 @@ export function Skeleton({ className }: { className?: string }) {
 
 export function Progress({ value, className, hatched = true }: { value: number; className?: string; hatched?: boolean }) {
   return (
-    <div className={cn('h-2.5 w-full overflow-hidden rounded-full bg-line', className)} role="progressbar" aria-valuenow={Math.round(value)} aria-valuemin={0} aria-valuemax={100}>
+    <div className={cn('h-2.5 w-full overflow-hidden rounded-sm bg-line', className)} role="progressbar" aria-valuenow={Math.round(value)} aria-valuemin={0} aria-valuemax={100}>
       <motion.div initial={{ width: 0 }} whileInView={{ width: `${Math.min(100, Math.max(0, value))}%` }} viewport={{ once: true }} transition={{ duration: 1, ease: [0.22, 1, 0.36, 1] }}
-        className={cn('h-full rounded-full bg-brand', hatched && 'hatch')} />
+        className={cn('h-full rounded-sm bg-brand', hatched && 'hatch')} />
     </div>
   );
 }
@@ -52,7 +53,8 @@ export function Modal({ open, onClose, title, children, className }: { open: boo
     document.body.style.overflow = 'hidden';
     return () => { document.removeEventListener('keydown', fn); document.body.style.overflow = prev; };
   }, [open, onClose]);
-  return (
+  // خارج شجرة الصفحة حتى لا يغطيها الفوتر أو الشريط العلوي مهما كانت طبقاتهما
+  return createPortal(
     <AnimatePresence>
       {open && (
         <motion.div className="fixed inset-0 z-[90] grid place-items-center p-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
@@ -63,20 +65,21 @@ export function Modal({ open, onClose, title, children, className }: { open: boo
             className={cn('relative max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl border border-line bg-surface p-6 shadow-card', className)}>
             <div className="mb-4 flex items-start justify-between gap-4">
               {title && <h2 className="text-xl font-bold">{title}</h2>}
-              <button onClick={onClose} aria-label={t('إغلاق', 'Close')} className="ms-auto grid size-9 place-items-center rounded-full hover:bg-surface-2"><X className="size-5" /></button>
+              <button onClick={onClose} aria-label={t('إغلاق', 'Close')} className="ms-auto grid size-9 place-items-center rounded-sm hover:bg-surface-2"><X className="size-5" /></button>
             </div>
             {children}
           </motion.div>
         </motion.div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body,
   );
 }
 
 export function Chip({ active, onClick, children, className }: { active?: boolean; onClick?: () => void; children: ReactNode; className?: string }) {
   return (
     <button type="button" onClick={onClick} aria-pressed={active}
-      className={cn('rounded-full border px-3.5 py-2 text-sm font-medium transition-all active:scale-95',
+      className={cn('rounded-sm border px-3.5 py-2 text-sm font-medium transition-all active:scale-95',
         active ? 'border-brand bg-brand text-on-brand' : 'border-line bg-surface text-ink hover:border-brand/60', className)}>
       {children}
     </button>
@@ -86,7 +89,7 @@ export function Chip({ active, onClick, children, className }: { active?: boolea
 export function SectionHead({ eyebrow, title, text, className, align = 'start' }: { eyebrow?: string; title: ReactNode; text?: string; className?: string; align?: 'start' | 'center' }) {
   return (
     <div className={cn('flex max-w-2xl flex-col gap-3', align === 'center' && 'mx-auto items-center text-center', className)}>
-      {eyebrow && <span className={cn('eyebrow-line text-xs font-semibold uppercase tracking-[0.22em] text-brand-text rtl:tracking-normal', align !== 'center' && '[&::after]:hidden')}>{eyebrow}</span>}
+      {eyebrow && <span className={cn('eyebrow-line text-lg font-semibold text-brand-text md:text-xl', align !== 'center' && '[&::after]:hidden')}>{eyebrow}</span>}
       <h2 className="text-3xl font-semibold leading-tight md:text-5xl">{title}</h2>
       {text && <p className="text-base leading-relaxed text-muted md:text-lg">{text}</p>}
     </div>

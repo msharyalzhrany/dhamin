@@ -1,12 +1,13 @@
 @import "tailwindcss";
-@import "@fontsource-variable/inter";
-@import "@fontsource-variable/readex-pro";
-@import "@fontsource-variable/open-sans";
-@import "@fontsource-variable/montserrat";
+/* خط واحد للموقع كله: العربي والإنجليزي والأرقام */
 @import "@fontsource/ibm-plex-sans-arabic/arabic-400.css";
 @import "@fontsource/ibm-plex-sans-arabic/arabic-500.css";
 @import "@fontsource/ibm-plex-sans-arabic/arabic-600.css";
 @import "@fontsource/ibm-plex-sans-arabic/arabic-700.css";
+@import "@fontsource/ibm-plex-sans-arabic/latin-400.css";
+@import "@fontsource/ibm-plex-sans-arabic/latin-500.css";
+@import "@fontsource/ibm-plex-sans-arabic/latin-600.css";
+@import "@fontsource/ibm-plex-sans-arabic/latin-700.css";
 
 /* الدارك مود: نضيف الكلاس dark على <html> */
 @custom-variant dark (&:where(.dark, .dark *));
@@ -16,9 +17,10 @@
    كل الدرجات الأخرى تُشتق منها بـ color-mix. عدّل هنا لتغيّر الموقع كله.
    ============================================================ */
 :root, [data-palette='1'] {
-  /* أسلوب بشيام: أبيض نظيف + أزرق #1362AD */
-  --deep: #1d2733; --brand: #1362ad; --accent: #3aa0ff; --paper: #ffffff; --hero: #f4f7fb;
-  --brand-text: #1362ad; --on-brand: #ffffff; --soft: #e6f0fa;
+  /* هوية فاخرة مضيئة: أبيض + كحلي + أزرق سماوي */
+  --deep: #0d2440; --brand: #14396b; --accent: #5bb8ea; --paper: #ffffff; --hero: #f5f3ee;
+  --brand-text: #14396b; --on-brand: #ffffff; --soft: #e8eef6;
+  --accent-fill: #1d7bba; /* خلفية الأزرار: أغمق قليلاً ليبقى النص الأبيض واضحاً */
 }
 [data-palette='2'] {
   /* 2) أزرق جليدي + بنفسجي + رمادي معدني */
@@ -40,11 +42,11 @@
   --bg: var(--paper);
   --surface: var(--white);
   --surface-2: color-mix(in srgb, var(--hero) 55%, var(--white));
-  --ink: color-mix(in srgb, var(--deep) 88%, #000);
-  --muted: color-mix(in srgb, var(--deep) 58%, #fff);
+  --ink: var(--deep);
+  --muted: color-mix(in srgb, var(--deep) 80%, #fff);
   --line: color-mix(in srgb, var(--deep) 13%, transparent);
   --brand-soft: var(--soft);
-  --shadow: 0 1px 2px color-mix(in srgb, var(--deep) 8%, transparent), 0 18px 40px -18px color-mix(in srgb, var(--deep) 30%, transparent);
+  --shadow: 0 1px 2px color-mix(in srgb, var(--deep) 6%, transparent), 0 12px 32px -16px color-mix(in srgb, var(--deep) 22%, transparent);
 }
 .dark {
   --bg: color-mix(in srgb, var(--deep) 88%, #000);
@@ -75,10 +77,13 @@
   --color-blue: var(--blue);
   --color-red: var(--red);
   --color-accent: var(--accent);
-  --font-sans: "Open Sans Variable", "Inter Variable", "IBM Plex Sans Arabic", system-ui, sans-serif;
-  --font-brand: "Readex Pro Variable", "IBM Plex Sans Arabic", system-ui, sans-serif;
-  --font-display: "Montserrat Variable", "Readex Pro Variable", sans-serif;
-  --font-arabic: "IBM Plex Sans Arabic", "Open Sans Variable", system-ui, sans-serif;
+  --color-accent-fill: var(--accent-fill, var(--brand));
+  --font-sans: "IBM Plex Sans Arabic", system-ui, sans-serif;
+  --font-brand: var(--font-sans);
+  --font-display: var(--font-sans);
+  --radius-sm: 8px; --radius-md: 8px; --radius-lg: 10px; --radius-xl: 12px; --radius-2xl: 16px; --radius-3xl: 20px;
+  --font-arabic: var(--font-sans);
+  --text-xs: 0.875rem; --text-xs--line-height: 1.35rem; --text-sm: 1rem; --text-sm--line-height: 1.6rem; --text-base: 1.0625rem; --text-base--line-height: 1.7rem;
   --shadow-card: var(--shadow);
   --animate-float: float 6s ease-in-out infinite;
   --animate-marquee: marquee 40s linear infinite;
@@ -96,18 +101,20 @@ body {
   background: var(--bg);
   color: var(--ink);
   font-family: var(--font-sans);
+  font-size: 1.0625rem;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
   transition: background-color .3s, color .3s;
 }
 /* في العربي نبدأ بخط IBM Plex العربي ليكون الرقم واللاتيني متناسقين */
-html[lang="ar"] body { font-family: var(--font-arabic); letter-spacing: 0; }
+html[lang="ar"] body { font-family: var(--font-arabic); letter-spacing: 0; line-height: 1.7; }
 html[lang="en"] body { letter-spacing: -0.005em; }
 ::selection { background: color-mix(in srgb, var(--brand) 45%, transparent); }
 :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 6px; }
 img { max-width: 100%; }
 button { cursor: pointer; font: inherit; }
-.num { font-variant-numeric: tabular-nums; direction: ltr; unicode-bidi: isolate; }
+/* الأرقام: شكل واحد في الموقع كله — نفس الخط والوزن، متساوية العرض */
+.num { font-family: var(--font-sans); font-weight: 400; font-variant-numeric: lining-nums tabular-nums; letter-spacing: -0.01em; direction: ltr; unicode-bidi: isolate; }
 
 /* شريط التمرير */
 * { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--ink) 25%, transparent) transparent; }
@@ -149,10 +156,11 @@ button { cursor: pointer; font: inherit; }
 
 /* ============ هوية جديدة: فخامة سوداء + ذهبي ============ */
 /* العناوين: Cinzel بالإنجليزي (مثل تاج)، وReadex بالعربي */
-html[lang="en"] h1, html[lang="en"] h2, html[lang="en"] h3 { font-family: var(--font-display); font-weight: 600; letter-spacing: 0; }
-html[lang="ar"] h1, html[lang="ar"] h2 { font-family: var(--font-brand); font-weight: 600; }
+h1, h2, h3 { font-family: var(--font-display); font-weight: 600; letter-spacing: 0; }
+h1, h2 { text-wrap: balance; }
 .eyebrow-line { display: inline-flex; align-items: center; gap: .75rem; }
-.eyebrow-line::before, .eyebrow-line::after { content: ''; width: 2rem; height: 1px; background: var(--brand); }
+.eyebrow-line::before, .eyebrow-line::after { content: ''; flex: none; width: 3rem; height: 3px; border-radius: 3px; background: var(--accent-fill); }
+.dark .eyebrow-line::before, .dark .eyebrow-line::after { background: var(--accent); }
 .gold-text { background: linear-gradient(120deg, var(--brand), var(--accent)); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .gold-border { border: 1px solid color-mix(in srgb, var(--brand) 55%, transparent); }
 
@@ -166,3 +174,32 @@ html[lang="ar"] h1, html[lang="ar"] h2 { font-family: var(--font-brand); font-we
 
 @keyframes kenburns { from { transform: scale(1); } to { transform: scale(1.09); } }
 .kenburns { animation: kenburns 9s ease-out forwards; }
+
+/* ============ لمسات عقارية ============ */
+/* شبكة مخطط هندسي للأقسام الفاتحة */
+.blueprint {
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--brand) 11%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--brand) 11%, transparent) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(ellipse at 50% 45%, #000 25%, transparent 72%);
+}
+.seal-spin { animation: seal-spin 32s linear infinite; }
+@keyframes seal-spin { to { transform: rotate(360deg); } }
+/* رفع البطاقة عند المرور */
+.lift { transition: transform .3s cubic-bezier(.22,1,.36,1), box-shadow .3s, border-color .3s; }
+.lift:hover { transform: translateY(-4px); border-color: color-mix(in srgb, var(--brand) 55%, transparent); box-shadow: 0 24px 48px -24px color-mix(in srgb, var(--deep) 45%, transparent); }
+
+/* ترويسة الصفحات: صورة نهارية تتلاشى في لون الصفحة من جهة النص */
+/* تظليل غامق لرؤوس الصفحات حتى يبقى النص الأبيض واضحاً فوق الصورة */
+.page-fade { background-image: linear-gradient(to bottom, rgb(13 36 64 / .55), transparent 28%), linear-gradient(to right, rgb(13 36 64 / .9) 15%, rgb(13 36 64 / .68) 55%, rgb(13 36 64 / .25)); }
+[dir='rtl'] .page-fade { background-image: linear-gradient(to bottom, rgb(13 36 64 / .55), transparent 28%), linear-gradient(to left, rgb(13 36 64 / .9) 15%, rgb(13 36 64 / .68) 55%, rgb(13 36 64 / .25)); }
+
+/* ظهور الصفحة بـ CSS حتى لا تبقى فارغة إذا تعطّلت حركات الجافاسكربت */
+.page-in { animation: page-in .45s ease-out both; }
+@keyframes page-in { from { opacity: 0; } to { opacity: 1; } }
+
+/* الشعار: قناع بلون النص الحالي */
+.logo-mask { -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-position: center; mask-position: center; -webkit-mask-size: contain; mask-size: contain; }
+.logo-mask-full { -webkit-mask-image: url('/brand/dhamin-logo.png'); mask-image: url('/brand/dhamin-logo.png'); }
+.logo-mask-mark { -webkit-mask-image: url('/brand/dhamin-mark.png'); mask-image: url('/brand/dhamin-mark.png'); }

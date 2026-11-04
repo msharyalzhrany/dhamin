@@ -7,7 +7,7 @@ export function PropertyImage({ src, alt, className }: { src?: string | null; al
   return (
     <div className={cn('relative grid h-full w-full place-items-center overflow-hidden bg-deep', className)} role="img" aria-label={alt}>
       <div className="bg-grid absolute inset-0 opacity-70" />
-      <LogoMark className="relative size-14 opacity-90" />
+      <LogoMark className="relative size-14 text-white opacity-90" />
     </div>
   );
 }

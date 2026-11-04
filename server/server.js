@@ -11,6 +11,7 @@ import { join, resolve } from 'node:path';
 
 import { auth, trustedOrigins } from './auth.js';
 import { ApiError } from './lib/http.js';
+import { auctionsRoutes } from './routes/auctions.js';
 import { rateLimit } from './lib/rateLimit.js';
 import { meta } from './routes/meta.js';
 import { me } from './routes/me.js';
@@ -24,6 +25,7 @@ import { dealsRoutes } from './routes/deals.js';
 import { dashboardRoutes } from './routes/dashboard.js';
 import { assistantRoutes } from './routes/assistant.js';
 import { adminRoutes } from './routes/admin.js';
+import { consultRoutes } from './routes/consult.js';
 
 const app = new Hono();
 
@@ -66,7 +68,7 @@ app.use('/api/*', async (c, next) => {
 const tooLarge = (c) => c.json({ error: { code: 'TOO_LARGE', message: 'حجم الطلب كبير جداً' } }, 413);
 const smallBody = bodyLimit({ maxSize: 1024 * 1024, onError: tooLarge });
 const uploadBody = bodyLimit({ maxSize: 6 * 1024 * 1024, onError: tooLarge });
-app.use('/api/*', (c, next) => (c.req.path === '/api/uploads' ? uploadBody(c, next) : smallBody(c, next)));
+app.use('/api/*', (c, next) => (['/api/uploads', '/api/consult/documents'].includes(c.req.path) ? uploadBody(c, next) : smallBody(c, next)));
 
 // ---- تحديد المعدّل ----
 app.use('/api/auth/sign-in/*', rateLimit({ name: 'auth-in', max: 20 }));
@@ -83,6 +85,7 @@ app.route('/api/stats', statsRoutes);
 app.route('/api/me', me);
 app.route('/api/users', usersRoutes);
 app.route('/api/properties', propertiesRoutes);
+app.route('/api/auctions', auctionsRoutes);
 app.route('/api/uploads', uploadsRoutes);
 app.route('/api/conversations', conversationsRoutes);
 app.route('/api/deals', dealsRoutes);
@@ -90,6 +93,7 @@ app.route('/api/dashboard', dashboardRoutes);
 app.route('/api/tickets', ticketsRoutes);
 app.route('/api/assistant', assistantRoutes);
 app.route('/api/admin', adminRoutes);
+app.route('/api/consult', consultRoutes);
 
 // ---- الصور المرفوعة (/uploads/<uuid>.<ext>) — أسماؤها uuid فلا تتغير، فنخزّنها في المتصفح سنة ----
 const MIME = { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };
