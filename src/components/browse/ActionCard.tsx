@@ -49,7 +49,7 @@ export function ActionCard({ p, onFavorite }: { p: Property; onFavorite: () => v
       {inv && (
         <div className="mt-5 space-y-4">
           <div className="space-y-1.5">
-            <div className="flex items-baseline justify-between text-sm"><span className="text-muted">{t('تم جمع', 'Raised')} <span className="num font-semibold text-ink">{money(inv.raisedAmount)}</span></span><span className="num font-bold">{inv.progressPct}%</span></div>
+            <div className="flex items-baseline justify-between text-sm"><span className="text-muted">{t('المبلغ المجموع', 'Raised')} <span className="num font-semibold text-ink">{money(inv.raisedAmount)}</span></span><span className="num font-bold">{inv.progressPct}%</span></div>
             <Progress value={inv.progressPct} />
           </div>
           <dl className="grid grid-cols-3 gap-2 text-center">

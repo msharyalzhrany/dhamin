@@ -5,16 +5,16 @@ import { Check, ChevronDown, Languages, Monitor, Moon, Sun, Type } from 'lucide-
 import { cn } from '@/lib/utils';
 import { FONT_STEPS, usePrefs, type Lang, type Theme } from '@/providers/prefs';
 
-function useOutside(open: boolean, close: () => void) {
+function useOutside(open: boolean, close: () => void, onEscape: () => void = close) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open) return;
     const fn = (e: MouseEvent) => ref.current && !ref.current.contains(e.target as Node) && close();
-    const esc = (e: KeyboardEvent) => e.key === 'Escape' && close();
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && onEscape();
     document.addEventListener('mousedown', fn);
     document.addEventListener('keydown', esc);
     return () => { document.removeEventListener('mousedown', fn); document.removeEventListener('keydown', esc); };
-  }, [open, close]);
+  }, [open, close, onEscape]);
   return ref;
 }
 
@@ -62,21 +62,31 @@ export function LangSwitch({ className, dark = false }: { className?: string; da
 export function DisplayMenu({ className, dark = false }: { className?: string; dark?: boolean }) {
   const { theme, setTheme, font, fontUp, fontDown, fontReset, t } = usePrefs();
   const [open, setOpen] = useState(false);
-  const ref = useOutside(open, () => setOpen(false));
+  const trigger = useRef<HTMLButtonElement>(null);
+  const ref = useOutside(open, () => setOpen(false), () => { setOpen(false); trigger.current?.focus(); });
+  const pct = Math.round(FONT_STEPS[font] * 100);
+  const [announce, setAnnounce] = useState('');
+  const firstFont = useRef(true);
+  useEffect(() => {
+    if (firstFont.current) { firstFont.current = false; return; }
+    setAnnounce(t(`حجم الخط ${pct}%`, `Text size ${pct}%`));
+  }, [pct]);
+  const atMin = font === 0, atMax = font === FONT_STEPS.length - 1;
   const themes: { id: Theme; icon: typeof Sun; ar: string; en: string }[] = [
     { id: 'light', icon: Sun, ar: 'فاتح', en: 'Light' },
     { id: 'dark', icon: Moon, ar: 'داكن', en: 'Dark' },
     { id: 'system', icon: Monitor, ar: 'تلقائي', en: 'Auto' },
   ];
   return (
-    <div className={cn('relative', className)} ref={ref} onMouseLeave={() => setOpen(false)}>
-      <button onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-label={t('المظهر وحجم الخط', 'Appearance and text size')}
+    <div className={cn('relative', className)} ref={ref}>
+      <span className="sr-only" aria-live="polite">{announce}</span>
+      <button ref={trigger} onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-label={t('المظهر وحجم الخط', 'Appearance and text size')}
         className={cn('grid size-10 place-items-center rounded-full transition-colors', dark ? 'text-white/85 hover:bg-white/10' : 'text-ink hover:bg-surface-2', open && (dark ? 'bg-white/10' : 'bg-surface-2'))}>
         <Type className="size-[1.1rem]" />
       </button>
       <AnimatePresence>
         {open && (
-          <motion.div {...pop} className="absolute end-0 top-full z-30 mt-2 w-64 before:absolute before:inset-x-0 before:-top-3 before:h-3 before:content-[''] rounded-2xl border border-line bg-surface p-3 text-ink shadow-card">
+          <motion.div {...pop} className="absolute end-0 top-full z-30 mt-2 w-64 max-w-[calc(100vw-2rem)] before:absolute before:inset-x-0 before:-top-3 before:h-3 before:content-[''] rounded-2xl border border-line bg-surface p-3 text-ink shadow-card">
             <p className="mb-2 px-1 text-xs font-semibold text-muted">{t('المظهر', 'Appearance')}</p>
             <div className="grid grid-cols-3 gap-1 rounded-xl bg-surface-2 p-1">
               {themes.map(({ id, icon: I, ar, en }) => (
@@ -88,11 +98,11 @@ export function DisplayMenu({ className, dark = false }: { className?: string; d
             </div>
             <p className="mb-2 mt-4 px-1 text-xs font-semibold text-muted">{t('حجم الخط', 'Text size')}</p>
             <div className="flex items-center gap-2">
-              <button onClick={fontDown} disabled={font === 0} aria-label={t('تصغير الخط', 'Decrease text size')} className="grid size-10 place-items-center rounded-xl border border-line text-sm font-bold hover:bg-surface-2 disabled:opacity-40">A−</button>
+              <button onClick={fontDown} aria-disabled={atMin} aria-label={t('تصغير الخط', 'Decrease text size')} className={cn('grid size-10 place-items-center rounded-xl border border-line text-sm font-bold', atMin ? 'cursor-not-allowed opacity-40' : 'hover:bg-surface-2')}>A−</button>
               <button onClick={fontReset} className="flex-1 rounded-xl bg-surface-2 py-2 text-center text-xs font-semibold" aria-label={t('الحجم الافتراضي', 'Reset text size')}>
-                <span className="num">{Math.round(FONT_STEPS[font] * 100)}%</span>
+                <span className="num">{pct}%</span>
               </button>
-              <button onClick={fontUp} disabled={font === FONT_STEPS.length - 1} aria-label={t('تكبير الخط', 'Increase text size')} className="grid size-10 place-items-center rounded-xl border border-line text-base font-bold hover:bg-surface-2 disabled:opacity-40">A+</button>
+              <button onClick={fontUp} aria-disabled={atMax} aria-label={t('تكبير الخط', 'Increase text size')} className={cn('grid size-10 place-items-center rounded-xl border border-line text-base font-bold', atMax ? 'cursor-not-allowed opacity-40' : 'hover:bg-surface-2')}>A+</button>
             </div>
           </motion.div>
         )}

@@ -44,7 +44,7 @@ function SearchPanel() {
       <div className="grid items-stretch lg:grid-cols-[auto_1fr_1fr_auto]">
         <div className="flex border-b border-line lg:border-b-0 lg:border-e">
           {tabs.map(([id, label]) => (
-            <button key={id} onClick={() => setType(id)} aria-pressed={type === id} className={cn('relative flex-1 px-6 py-5 text-sm font-semibold transition-colors', type === id ? 'text-brand-text' : 'text-muted hover:text-ink')}>
+            <button key={id} onClick={() => setType(id)} aria-pressed={type === id} className={cn('relative min-w-0 flex-1 px-1 py-5 text-sm font-semibold transition-colors sm:px-6', type === id ? 'text-brand-text' : 'text-muted hover:text-ink')}>
               {type === id && <motion.span layoutId="hero-tab" className="absolute inset-x-4 bottom-0 h-0.5 bg-brand" transition={{ type: 'spring', damping: 28, stiffness: 340 }} />}
               <span className="relative">{label}</span>
             </button>
@@ -272,7 +272,7 @@ function InvestTeaser() {
               <Link to={`/properties/${p.id}`} className="lift block rounded-2xl border border-line bg-surface p-6 shadow-card">
                 <Badge>{t('فرصة استثمارية', 'Investment')}</Badge>
                 <h3 className="mt-3 line-clamp-2 min-h-[3.2rem] text-lg font-bold"><ListingTitle p={p} /></h3>
-                <div className="mt-4 flex items-baseline justify-between"><span className="text-xs text-muted">{t('تم جمع', 'Raised')}</span><span className="num font-bold">{money(p.investment.raisedAmount)}</span></div>
+                <div className="mt-4 flex items-baseline justify-between"><span className="text-xs text-muted">{t('المبلغ المجموع', 'Raised')}</span><span className="num font-bold">{money(p.investment.raisedAmount)}</span></div>
                 <Progress value={p.investment.progressPct} className="mt-2" />
                 <div className="mt-5 grid grid-cols-2 gap-3 text-sm"><div><p className="text-xs text-muted">{t('عائد متوقع', 'Return')}</p><p className="num font-bold text-brand-text">{num(p.investment.expectedReturnPct)}%</p></div><div><p className="text-xs text-muted">{t('المدة', 'Term')}</p><p className="num font-bold">{num(p.investment.durationMonths)} {t('شهر', 'mo')}</p></div></div>
               </Link>
