@@ -139,7 +139,7 @@ export function FilterPanel({ params, update, reset }: { params: URLSearchParams
         </div>
       </Group>
 
-      <button type="button" onClick={reset} className="flex h-11 w-full items-center justify-center gap-2 rounded-full border border-line text-sm font-semibold text-ink transition hover:bg-surface-2">
+      <button type="button" onClick={reset} className="flex h-11 w-full items-center justify-center gap-2 rounded-sm border border-line text-sm font-semibold text-ink transition hover:bg-surface-2">
         <RotateCcw className="size-4" />{t('إعادة ضبط الفلاتر', 'Reset filters')}
       </button>
     </div>

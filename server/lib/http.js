@@ -32,6 +32,12 @@ export async function getUser(c) {
   return s?.user ?? null;
 }
 
+// المشرف: إيميل ضمن ADMIN_EMAILS (مفصولة بفاصلة) أو حساب من نوع staff
+export function isAdmin(u) {
+  const admins = (process.env.ADMIN_EMAILS ?? '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
+  return admins.includes(u.email.toLowerCase()) || u.accountType === 'staff';
+}
+
 // حارس: أي مسار يستخدمه يتطلب تسجيل دخول
 export const requireAuth = async (c, next) => {
   const user = await getUser(c);

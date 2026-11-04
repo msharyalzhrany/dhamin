@@ -67,7 +67,7 @@ dashboardRoutes.get('/', async (c) => {
   let topProperty = null;
   const top = [...mine].sort((a, b) => (viewsTotal.get(b.id) ?? 0) - (viewsTotal.get(a.id) ?? 0))[0];
   if (top) {
-    topProperty = { id: top.id, title: top.title, cover: media.get(top.id)?.cover ?? null, price: top.price, viewsCount: viewsTotal.get(top.id) ?? 0, listingType: top.listingType, district: top.district };
+    topProperty = { id: top.id, title: top.title, propertyType: top.propertyType, cover: media.get(top.id)?.cover ?? null, price: top.price, viewsCount: viewsTotal.get(top.id) ?? 0, listingType: top.listingType, district: top.district };
   }
 
   // ---- المهتمون بعقاراتي (آخر 6 محادثات) ----
@@ -80,7 +80,7 @@ dashboardRoutes.get('/', async (c) => {
       return {
         conversationId: conv.id,
         name: firstName(who?.name),
-        property: { id: conv.propertyId, title: p?.title ?? '' },
+        property: { id: conv.propertyId, title: p?.title ?? '', listingType: p?.listingType, propertyType: p?.propertyType, district: p?.district },
         lastMessage: last?.body ?? null,
         unread: unread.get(conv.id) ?? 0,
         at: last?.createdAt ?? conv.createdAt,
@@ -89,7 +89,7 @@ dashboardRoutes.get('/', async (c) => {
   );
   leadRows.sort((a, b) => new Date(b.at) - new Date(a.at));
 
-  const actions = (await actionDeals(u.id, dealItems)).map((d) => ({ dealId: d.id, action: d.nextAction, propertyTitle: d.property.title, other: { id: d.other.id, name: d.other.name } }));
+  const actions = (await actionDeals(u.id, dealItems)).map((d) => ({ dealId: d.id, action: d.nextAction, propertyTitle: d.property.title, property: d.property, other: { id: d.other.id, name: d.other.name } }));
 
   return c.json({
     kpis: {

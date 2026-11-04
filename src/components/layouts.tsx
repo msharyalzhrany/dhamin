@@ -17,10 +17,11 @@ export function ScrollToTop() {
 }
 
 export function SiteLayout() {
+  const { pathname } = useLocation();
   return (
     <div className="flex min-h-screen flex-col">
       <SiteNavbar />
-      <main className="flex-1"><Outlet /></main>
+      <main key={pathname} className="page-in flex-1"><Outlet /></main>
       <SiteFooter />
       <AssistantWidget />
     </div>

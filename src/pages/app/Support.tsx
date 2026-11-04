@@ -1,5 +1,6 @@
 // الدعم /app/support — فتح تذكرة، تذاكري وحالاتها، بطاقات مساعدة
 import { useState, type FormEvent } from 'react';
+import { ListingTitle } from '@/components/ListingTitle';
 import { useSearchParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { AlertCircle, ChevronDown, HelpCircle, LifeBuoy, MessageCircleQuestion, Send, ShieldCheck } from 'lucide-react';
@@ -66,7 +67,7 @@ export default function Support() {
     setBusy(true);
     try {
       await api('/tickets', { method: 'POST', body: { subject: subject.trim(), body: body.trim(), ...(dealId ? { dealId } : {}) } });
-      toast(t('وصلتنا تذكرتك وسنراجعها قريباً', 'Ticket received — we will review it soon'));
+      toast(t('وصلتنا تذكرتك وسيراجعها فريق الدعم', 'Ticket received — our support team will review it'));
       setSubject(''); setBody(''); setDealId('');
       tickets.reload();
     } catch (err) { toast(errText(err, lang), 'err'); } finally { setBusy(false); }
@@ -81,7 +82,7 @@ export default function Support() {
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <header>
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-brand-text rtl:tracking-normal">{t('نحن هنا لمساعدتك', "We're here to help")}</p>
+        <p className="text-base font-semibold uppercase tracking-[0.18em] text-brand-text rtl:tracking-normal">{t('نحن هنا لمساعدتك', "We're here to help")}</p>
         <h1 className="mt-2 text-3xl font-bold tracking-tight md:text-5xl">{t('الدعم', 'Support')}</h1>
       </header>
 
@@ -102,7 +103,7 @@ export default function Support() {
           <Field label={t('صفقة مرتبطة (اختياري)', 'Related deal (optional)')} hint={t('اربطها بصفقتك إن كانت المشكلة تخصها', 'Link it to your deal if the issue is about it')}>{(id) => (
             <Select id={id} value={dealId} onChange={(e) => setDealId(e.target.value)}>
               <option value="">{t('بدون', 'None')}</option>
-              {(deals.data?.items ?? []).map((d) => <option key={d.id} value={d.id}>{d.property.title} · {d.other.name}</option>)}
+              {(deals.data?.items ?? []).map((d) => <option key={d.id} value={d.id}><ListingTitle p={d.property} /> · {d.other.name}</option>)}
             </Select>
           )}</Field>
           <Field label={t('تفاصيل المشكلة', 'Details')} error={errs.body} hint={<span className="num">{num(body.length)} / 3000</span>}>{(id) => <Textarea id={id} rows={6} value={body} onChange={(e) => setBody(e.target.value)} aria-invalid={!!errs.body} />}</Field>

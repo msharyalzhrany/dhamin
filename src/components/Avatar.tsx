@@ -9,7 +9,7 @@ export function Avatar({ name, src, className }: { name?: string | null; src?: s
   return (
     <span
       aria-label={name ?? undefined}
-      className={cn('grid size-10 shrink-0 place-items-center rounded-full bg-deep text-[0.8em] font-semibold text-brand ring-1 ring-brand/40 dark:bg-brand dark:text-deep', className)}
+      className={cn('grid size-10 shrink-0 place-items-center rounded-full bg-deep text-[0.8em] font-semibold text-accent ring-1 ring-brand/40 dark:bg-brand dark:text-deep', className)}
     >
       {initials}
     </span>
@@ -19,7 +19,7 @@ export function Avatar({ name, src, className }: { name?: string | null; src?: s
 export function AssistantAvatar({ className }: { className?: string }) {
   return (
     <span className={cn('grid size-10 shrink-0 place-items-center rounded-full bg-deep ring-1 ring-brand/50', className)}>
-      <LogoMark className="size-[62%]" />
+      <LogoMark className="size-[62%] text-white" />
     </span>
   );
 }

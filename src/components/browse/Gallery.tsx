@@ -25,11 +25,11 @@ export function Gallery({ images, title, overlay }: { images: string[]; title: s
         {overlay}
         {n > 0 && (
           <>
-            <span className="num pointer-events-none absolute bottom-3 end-3 flex items-center gap-1.5 rounded-full bg-deep/80 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur">
+            <span className="num pointer-events-none absolute bottom-3 end-3 flex items-center gap-1.5 rounded-sm bg-deep/80 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur">
               <Images className="size-3.5" />{i + 1} / {n}
             </span>
             <button type="button" onClick={() => setOpen(true)} aria-label={t('عرض بملء الشاشة', 'Fullscreen')}
-              className="absolute bottom-3 start-3 grid size-11 place-items-center rounded-full bg-deep/80 text-white backdrop-blur transition hover:bg-deep"><Maximize2 className="size-4" /></button>
+              className="absolute bottom-3 start-3 grid size-11 place-items-center rounded-sm bg-deep/80 text-white backdrop-blur transition hover:bg-deep"><Maximize2 className="size-4" /></button>
           </>
         )}
         {n > 1 && (
@@ -61,7 +61,7 @@ export function Gallery({ images, title, overlay }: { images: string[]; title: s
 function NavBtn({ side, onClick, label }: { side: 'start' | 'end'; onClick: () => void; label: string }) {
   return (
     <button type="button" onClick={onClick} aria-label={label}
-      className={cn('absolute top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-full bg-surface/90 text-ink shadow-lg backdrop-blur transition hover:scale-105', side === 'start' ? 'start-3' : 'end-3')}>
+      className={cn('absolute top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-sm bg-surface/90 text-ink shadow-lg backdrop-blur transition hover:scale-105', side === 'start' ? 'start-3' : 'end-3')}>
       {side === 'start' ? <ChevronLeft className="size-5 rtl:rotate-180" /> : <ChevronRight className="size-5 rtl:rotate-180" />}
     </button>
   );
@@ -95,7 +95,7 @@ function Lightbox({ images, index, setIndex, title, onClose }: { images: string[
       initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
       <div className="flex items-center justify-between p-4 text-white">
         <span className="num text-sm font-semibold">{num(index + 1)} / {num(n)}</span>
-        <button ref={closeRef} type="button" onClick={onClose} aria-label={t('إغلاق', 'Close')} className="grid size-11 place-items-center rounded-full bg-white/10 hover:bg-white/20"><X className="size-5" /></button>
+        <button ref={closeRef} type="button" onClick={onClose} aria-label={t('إغلاق', 'Close')} className="grid size-11 place-items-center rounded-sm bg-white/10 hover:bg-white/20"><X className="size-5" /></button>
       </div>
       <div className="relative flex-1 overflow-hidden" onClick={(e) => e.target === e.currentTarget && onClose()}>
         <AnimatePresence mode="popLayout" initial={false}>
@@ -106,8 +106,8 @@ function Lightbox({ images, index, setIndex, title, onClose }: { images: string[
         </AnimatePresence>
         {n > 1 && (
           <>
-            <button type="button" onClick={() => next(-1)} aria-label={t('السابقة', 'Previous')} className="absolute start-3 top-1/2 grid size-12 -translate-y-1/2 place-items-center rounded-full bg-white/10 text-white hover:bg-white/25"><ChevronLeft className="size-6 rtl:rotate-180" /></button>
-            <button type="button" onClick={() => next(1)} aria-label={t('التالية', 'Next')} className="absolute end-3 top-1/2 grid size-12 -translate-y-1/2 place-items-center rounded-full bg-white/10 text-white hover:bg-white/25"><ChevronRight className="size-6 rtl:rotate-180" /></button>
+            <button type="button" onClick={() => next(-1)} aria-label={t('السابقة', 'Previous')} className="absolute start-3 top-1/2 grid size-12 -translate-y-1/2 place-items-center rounded-sm bg-white/10 text-white hover:bg-white/25"><ChevronLeft className="size-6 rtl:rotate-180" /></button>
+            <button type="button" onClick={() => next(1)} aria-label={t('التالية', 'Next')} className="absolute end-3 top-1/2 grid size-12 -translate-y-1/2 place-items-center rounded-sm bg-white/10 text-white hover:bg-white/25"><ChevronRight className="size-6 rtl:rotate-180" /></button>
           </>
         )}
       </div>

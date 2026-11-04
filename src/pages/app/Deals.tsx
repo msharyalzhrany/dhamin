@@ -1,5 +1,6 @@
 // قائمة الصفقات: تبويبات (نشطة/مكتملة/ملغاة ومتنازع عليها/الكل) + بطاقات + عدّاد الحد
 import { useState } from 'react';
+import { ListingTitle } from '@/components/ListingTitle';
 import { Link } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { ArrowLeft, FileCheck2, Handshake } from 'lucide-react';
@@ -45,7 +46,7 @@ export default function Deals() {
     <div className="mx-auto max-w-6xl space-y-8">
       <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
         <div>
-          <span className="text-xs font-semibold uppercase tracking-[0.18em] text-brand-text">{t('الصفقات المحمية', 'Protected deals')}</span>
+          <span className="text-base font-semibold uppercase tracking-[0.18em] text-brand-text rtl:tracking-normal">{t('الصفقات المحمية', 'Protected deals')}</span>
           <h1 className="mt-2 text-3xl font-bold tracking-tight md:text-5xl">{t('صفقاتي', 'My deals')}</h1>
           <p className="mt-2 max-w-xl text-muted">
             {pending > 0 ? t(`لديك ${num(pending)} خطوة بانتظارك.`, `You have ${num(pending)} step${pending > 1 ? 's' : ''} waiting for you.`) : t('كل صفقة لها عقد موثّق وخطوات واضحة من الاتفاق حتى الاستلام.', 'Every deal has a documented contract and clear steps from agreement to receipt.')}
@@ -102,7 +103,7 @@ export default function Deals() {
                   <div className="size-24 shrink-0 overflow-hidden rounded-2xl sm:size-28"><PropertyImage src={d.property.cover} alt={d.property.title} className="transition-transform duration-500 group-hover:scale-105" /></div>
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-1.5"><StatusChip status={d.status} /><KindChip kind={d.kind} /></div>
-                    <h3 className="mt-2 line-clamp-2 font-bold leading-snug">{d.property.title}</h3>
+                    <h3 className="mt-2 line-clamp-2 font-bold leading-snug"><ListingTitle p={d.property} /></h3>
                     <p className="num mt-1 text-lg font-bold text-brand-text">{priceLine(d.kind, d.agreedPrice, d.durationMonths)}</p>
                   </div>
                 </div>

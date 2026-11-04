@@ -40,17 +40,17 @@ export function Seal({ contract, className }: { contract: Contract; className?: 
   if (!signed) {
     return (
       <svg viewBox="0 0 200 200" className={className} role="img" aria-label={cancelled ? t('عقد ملغى', 'Cancelled contract') : t('الختم بانتظار التوقيعات', 'Seal pending signatures')}>
-        <circle cx="100" cy="100" r="92" fill="none" stroke="#041C16" strokeOpacity=".4" strokeWidth="2" strokeDasharray="6 6" />
-        <circle cx="100" cy="100" r="62" fill="none" stroke="#041C16" strokeOpacity=".25" strokeWidth="1" strokeDasharray="3 5" />
+        <circle cx="100" cy="100" r="92" fill="none" stroke="#0d2440" strokeOpacity=".4" strokeWidth="2" strokeDasharray="6 6" />
+        <circle cx="100" cy="100" r="62" fill="none" stroke="#0d2440" strokeOpacity=".25" strokeWidth="1" strokeDasharray="3 5" />
         {cancelled ? (
           <g transform="rotate(-14 100 100)">
-            <rect x="34" y="78" width="132" height="44" rx="6" fill="none" stroke="#041C16" strokeWidth="3" />
-            <text x="100" y="108" textAnchor="middle" fontSize="22" fontWeight="800" fill="#041C16" letterSpacing="2">{t('ملغى', 'CANCELLED')}</text>
+            <rect x="34" y="78" width="132" height="44" rx="6" fill="none" stroke="#0d2440" strokeWidth="3" />
+            <text x="100" y="108" textAnchor="middle" fontSize="22" fontWeight="800" fill="#0d2440" letterSpacing="2">{t('ملغى', 'CANCELLED')}</text>
           </g>
         ) : (
           <>
-            <text x="100" y="94" textAnchor="middle" fontSize="12" fontWeight="700" fill="#041C16" fillOpacity=".7">{t('الختم الرسمي', 'OFFICIAL SEAL')}</text>
-            <text x="100" y="112" textAnchor="middle" fontSize="10" fill="#041C16" fillOpacity=".6">{t('بانتظار التوقيعات', 'Pending signatures')}</text>
+            <text x="100" y="94" textAnchor="middle" fontSize="12" fontWeight="700" fill="#0d2440" fillOpacity=".7">{t('الختم الرسمي', 'OFFICIAL SEAL')}</text>
+            <text x="100" y="112" textAnchor="middle" fontSize="10" fill="#0d2440" fillOpacity=".6">{t('بانتظار التوقيعات', 'Pending signatures')}</text>
           </>
         )}
       </svg>
@@ -63,24 +63,21 @@ export function Seal({ contract, className }: { contract: Contract; className?: 
         <path id={`top-${contract.id}`} d="M 25,100 A 75,75 0 0 1 175,100" />
         <path id={`bot-${contract.id}`} d="M 17,100 A 83,83 0 0 0 183,100" />
       </defs>
-      <circle cx="100" cy="100" r="96" fill="none" stroke="#B4975A" strokeWidth="4" />
-      <circle cx="100" cy="100" r="90" fill="none" stroke="#041C16" strokeWidth="1.5" />
-      <circle cx="100" cy="100" r="60" fill="none" stroke="#B4975A" strokeWidth="1.5" />
-      <circle cx="100" cy="100" r="57" fill="#B4975A" fillOpacity=".07" />
-      <text fontSize="14" fontWeight="800" fill="#041C16" letterSpacing="1.5">
+      <circle cx="100" cy="100" r="96" fill="none" stroke="#14396b" strokeWidth="4" />
+      <circle cx="100" cy="100" r="90" fill="none" stroke="#0d2440" strokeWidth="1.5" />
+      <circle cx="100" cy="100" r="60" fill="none" stroke="#14396b" strokeWidth="1.5" />
+      <circle cx="100" cy="100" r="57" fill="#14396b" fillOpacity=".07" />
+      <text fontSize="14" fontWeight="800" fill="#0d2440" letterSpacing="1.5">
         <textPath href={`#top-${contract.id}`} startOffset="50%" textAnchor="middle">ضامن • DHAMIN • موثّق</textPath>
       </text>
-      <text fontSize="11" fontWeight="700" fill="#041C16" letterSpacing="1.5" className="num">
+      <text fontSize="11" fontWeight="700" fill="#0d2440" letterSpacing="1.5" className="num">
         <textPath href={`#bot-${contract.id}`} startOffset="50%" textAnchor="middle">{contract.number}</textPath>
       </text>
-      <circle cx="26" cy="108" r="2.6" fill="#B4975A" /><circle cx="174" cy="108" r="2.6" fill="#B4975A" />
-      {/* شعار الدرع */}
-      <g transform="translate(76 54) scale(0.95)">
-        <path d="M24 7 L38.5 17 V29 C38.5 35.2 32 39.6 24 42 C16 39.6 9.5 35.2 9.5 29 V17 Z" fill="#B4975A" />
-        <path d="M16.8 25.2 L22 30.4 L31.4 19.8" fill="none" stroke="#041C16" strokeWidth="3.8" strokeLinecap="round" strokeLinejoin="round" />
-      </g>
-      <text x="100" y="116" textAnchor="middle" fontSize="10" fontWeight="800" fill="#041C16" letterSpacing="1.2">{t('مختوم · SEALED', 'SEALED · مختوم')}</text>
-      <text x="100" y="130" textAnchor="middle" fontSize="8.5" fill="#041C16" fillOpacity=".8" fontFamily="ui-monospace, Menlo, monospace" letterSpacing=".5">{hash}</text>
+      <circle cx="26" cy="108" r="2.6" fill="#14396b" /><circle cx="174" cy="108" r="2.6" fill="#14396b" />
+      {/* شعار ضامن */}
+      <image href="/brand/dhamin-mark-navy.png" x="82" y="58" width="36" height="41" />
+      <text x="100" y="116" textAnchor="middle" fontSize="10" fontWeight="800" fill="#0d2440" letterSpacing="1.2">{t('مختوم · SEALED', 'SEALED · مختوم')}</text>
+      <text x="100" y="130" textAnchor="middle" fontSize="8.5" fill="#0d2440" fillOpacity=".8" fontFamily="ui-monospace, Menlo, monospace" letterSpacing=".5">{hash}</text>
     </motion.svg>
   );
 }
@@ -214,7 +211,7 @@ export function ContractDocument({ contract, showPrint = true }: { contract: Con
           <div className="avoid-break mt-5 flex flex-col items-center gap-2">
             <Seal contract={contract} className="size-40 sm:size-44" />
             {contract.signedAt && <p className="num text-xs text-deep/60">{t('تاريخ الختم', 'Sealed on')} {date(contract.signedAt, { year: 'numeric', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit', calendar: 'gregory' })}</p>}
-            <p className="num max-w-full break-all text-center text-[0.65rem] text-deep/60" dir="ltr">SHA-256 {contract.sealHash}</p>
+            <p className="num max-w-full break-all text-center text-xs text-deep/60" dir="ltr">SHA-256 {contract.sealHash}</p>
             <CopyHash hash={contract.sealHash} />
             <p className="max-w-md text-center text-xs leading-relaxed text-deep/60">{t('بصمة الختم (SHA-256) تُحسب من بيانات العقد وقت إنشائه؛ لو تغيّر أي حرف في العقد لاختلفت البصمة، فهي دليل على أن النص لم يُعدَّل.', 'The seal hash (SHA-256) is computed from the contract data when it was created. Changing any character would change the hash, so it proves the text has not been altered.')}</p>
           </div>

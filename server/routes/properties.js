@@ -252,7 +252,7 @@ const createSchema = z
 
 propertiesRoutes.post('/', requireAuth, async (c) => {
   const u = c.get('user');
-  if (u.accountType !== 'individual') throw new ApiError(403, 'NOT_SUPPORTED_YET', 'هذا النوع من الحسابات سيتوفر قريباً');
+  if (u.accountType !== 'individual') throw new ApiError(403, 'NOT_SUPPORTED_YET', 'إضافة العقارات متاحة لحسابات الأفراد');
 
   const body = parse(createSchema, await readJson(c));
 

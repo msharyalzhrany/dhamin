@@ -95,7 +95,7 @@ export default function Profile() {
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <header>
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-brand-text rtl:tracking-normal">{t('حسابي', 'My account')}</p>
+        <p className="text-base font-semibold uppercase tracking-[0.18em] text-brand-text rtl:tracking-normal">{t('حسابي', 'My account')}</p>
         <h1 className="mt-2 text-3xl font-bold tracking-tight md:text-5xl">{t('ملفي الشخصي', 'My profile')}</h1>
       </header>
 

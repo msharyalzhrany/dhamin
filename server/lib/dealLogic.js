@@ -385,7 +385,7 @@ export async function buildDealItems(dealRows, meId) {
   const propIds = [...new Set(dealRows.map((d) => d.propertyId))];
   const otherIds = [...new Set(dealRows.map((d) => (d.ownerId === meId ? d.counterpartyId : d.ownerId)))];
   const [props, media, users, profs, ctx] = await Promise.all([
-    db.select({ id: properties.id, title: properties.title }).from(properties).where(inArray(properties.id, propIds)),
+    db.select({ id: properties.id, title: properties.title, listingType: properties.listingType, propertyType: properties.propertyType, district: properties.district }).from(properties).where(inArray(properties.id, propIds)),
     mediaSummary(propIds),
     db.select({ id: user.id, name: user.name }).from(user).where(inArray(user.id, otherIds)),
     profilesFor(otherIds),
@@ -406,7 +406,7 @@ export async function buildDealItems(dealRows, meId) {
       role: d.ownerId === meId ? 'owner' : 'counterparty',
       payerIsMe: d.counterpartyId === meId,
       proposedBy: d.proposedBy,
-      property: { id: d.propertyId, title: propMap.get(d.propertyId)?.title ?? '', cover: media.get(d.propertyId)?.cover ?? null },
+      property: { id: d.propertyId, title: propMap.get(d.propertyId)?.title ?? '', cover: media.get(d.propertyId)?.cover ?? null, listingType: propMap.get(d.propertyId)?.listingType, propertyType: propMap.get(d.propertyId)?.propertyType, district: propMap.get(d.propertyId)?.district },
       other: { id: otherId, name: isRevealed(d.status) ? o?.name : firstName(o?.name), avatarUrl: profs.get(otherId)?.avatarUrl || null },
       conversationId: d.conversationId,
       contractNumber: ctx.contracts.get(d.id)?.number ?? null,

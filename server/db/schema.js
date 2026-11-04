@@ -230,3 +230,97 @@ export const tickets = sqliteTable('tickets', {
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 }, (t) => [index('tickets_user_idx').on(t.userId)]);
+
+// ---------------------------------------------------------------------
+// المزادات: مزاد على عقار بيع + سجل المزايدات
+// ---------------------------------------------------------------------
+export const auctions = sqliteTable('auctions', {
+  id: id(),
+  propertyId: text('property_id').notNull().references(() => properties.id, { onDelete: 'cascade' }),
+  ownerId: text('owner_id').notNull().references(() => user.id, { onDelete: 'cascade' }),
+  startPrice: integer('start_price').notNull(),
+  minIncrement: integer('min_increment').notNull(),
+  endsAt: ts('ends_at').notNull(),
+  createdAt: createdAt(),
+}, (t) => [index('auctions_ends_idx').on(t.endsAt), index('auctions_property_idx').on(t.propertyId)]);
+
+export const bids = sqliteTable('bids', {
+  id: id(),
+  auctionId: text('auction_id').notNull().references(() => auctions.id, { onDelete: 'cascade' }),
+  bidderId: text('bidder_id').notNull().references(() => user.id, { onDelete: 'cascade' }),
+  amount: integer('amount').notNull(),
+  createdAt: createdAt(),
+}, (t) => [index('bids_auction_idx').on(t.auctionId, t.amount)]);
+
+// ---------------------------------------------------------------------
+// الاستشارات: طلبات المستشارين ومستنداتهم الخاصة، ثم الجلسات والرسائل والتقييم
+// ---------------------------------------------------------------------
+// مستندات خاصة (الهوية والرخصة): لا تُخدم عبر /uploads، ويفتحها المشرف فقط
+export const advisorDocuments = sqliteTable('advisor_documents', {
+  id: id(),
+  userId: text('user_id').notNull().references(() => user.id, { onDelete: 'cascade' }),
+  kind: text('kind').notNull(),                  // license | id
+  file: text('file').notNull(),                  // <uuid>.<ext> داخل المجلد الخاص
+  createdAt: createdAt(),
+}, (t) => [index('advisor_documents_user_idx').on(t.userId)]);
+
+export const advisors = sqliteTable('advisors', {
+  userId: text('user_id').primaryKey().references(() => user.id, { onDelete: 'cascade' }),
+  status: text('status').notNull().default('pending'), // pending | approved | rejected
+  isDemo: integer('is_demo', { mode: 'boolean' }).notNull().default(false), // حساب عرض من scripts/seed-advisors.js
+  yearsExperience: integer('years_experience').notNull(),
+  dealsCount: integer('deals_count').notNull(),
+  activityArea: text('activity_area').notNull(),
+  specialties: text('specialties', { mode: 'json' }).notNull(),
+  bio: text('bio').notNull(),
+  licenseNumber: text('license_number').notNull(),
+  licenseExpiry: text('license_expiry').notNull(), // YYYY-MM-DD
+  commercialRegister: text('commercial_register'), // للمنشآت فقط
+  licenseDocId: text('license_doc_id').notNull(),
+  idDocId: text('id_doc_id').notNull(),
+  // تأكيدات الفريق: لا يُقبل الطلب إلا بعد اكتمالها كلها
+  checkIdentity: integer('check_identity', { mode: 'boolean' }).notNull().default(false),
+  checkLicense: integer('check_license', { mode: 'boolean' }).notNull().default(false),
+  checkDetails: integer('check_details', { mode: 'boolean' }).notNull().default(false),
+  rejectReason: text('reject_reason'),
+  reviewedBy: text('reviewed_by'),
+  reviewedAt: ts('reviewed_at'),
+  available: integer('available', { mode: 'boolean' }).notNull().default(true),
+  lastSeenAt: ts('last_seen_at'),
+  submittedAt: ts('submitted_at').notNull(),
+  updatedAt: updatedAt(),
+}, (t) => [index('advisors_status_idx').on(t.status)]);
+
+export const consultSessions = sqliteTable('consult_sessions', {
+  id: id(),
+  clientId: text('client_id').notNull().references(() => user.id, { onDelete: 'cascade' }),
+  advisorId: text('advisor_id').notNull().references(() => user.id, { onDelete: 'cascade' }),
+  topic: text('topic').notNull(),
+  status: text('status').notNull().default('requested'), // requested | active | ended | declined | cancelled
+  clientSeenAt: ts('client_seen_at'),
+  advisorSeenAt: ts('advisor_seen_at'),
+  acceptedAt: ts('accepted_at'),
+  endedAt: ts('ended_at'),
+  endedBy: text('ended_by'),
+  createdAt: createdAt(),
+}, (t) => [index('consult_sessions_client_idx').on(t.clientId), index('consult_sessions_advisor_idx').on(t.advisorId, t.status)]);
+
+export const consultMessages = sqliteTable('consult_messages', {
+  id: id(),
+  sessionId: text('session_id').notNull().references(() => consultSessions.id, { onDelete: 'cascade' }),
+  senderId: text('sender_id').notNull().references(() => user.id, { onDelete: 'cascade' }),
+  body: text('body').notNull(),
+  kind: text('kind').notNull().default('text'), // text | system
+  createdAt: createdAt(),
+}, (t) => [index('consult_messages_session_idx').on(t.sessionId, t.createdAt)]);
+
+// بعد انتهاء الجلسة يقيّم كل طرف الآخر مرة واحدة
+export const consultReviews = sqliteTable('consult_reviews', {
+  id: id(),
+  sessionId: text('session_id').notNull().references(() => consultSessions.id, { onDelete: 'cascade' }),
+  reviewerId: text('reviewer_id').notNull().references(() => user.id, { onDelete: 'cascade' }),
+  revieweeId: text('reviewee_id').notNull().references(() => user.id, { onDelete: 'cascade' }),
+  rating: integer('rating').notNull(),           // 1..5
+  comment: text('comment'),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex('consult_reviews_unique').on(t.sessionId, t.reviewerId), index('consult_reviews_reviewee_idx').on(t.revieweeId)]);

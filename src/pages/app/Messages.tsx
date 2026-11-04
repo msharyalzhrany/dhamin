@@ -1,5 +1,6 @@
 // الرسائل: قائمة المحادثات + لوحة الدردشة. على الجوال تظهر واحدة منهما فقط.
 import { useCallback } from 'react';
+import { ListingTitle } from '@/components/ListingTitle';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { MessageSquare, Search } from 'lucide-react';
 import { useState } from 'react';
@@ -27,7 +28,7 @@ export default function Messages() {
   return (
     <div className="mx-auto max-w-6xl">
       <div className="mb-4 hidden sm:block">
-        <span className="text-xs font-semibold uppercase tracking-[0.18em] text-brand-text">{t('التواصل', 'Inbox')}</span>
+        <span className="text-base font-semibold uppercase tracking-[0.18em] text-brand-text rtl:tracking-normal">{t('التواصل', 'Inbox')}</span>
         <h1 className="mt-1 text-3xl font-bold tracking-tight md:text-4xl">{t('الرسائل', 'Messages')}</h1>
       </div>
       <div className="flex h-[calc(100dvh-12rem)] min-h-[26rem] sm:h-[calc(100dvh-16rem)] overflow-hidden rounded-3xl border border-line bg-surface shadow-card">
@@ -61,21 +62,21 @@ export default function Messages() {
                       className={cn('flex gap-3 border-b border-line/60 px-3 py-3.5 transition-colors hover:bg-surface-2', active && 'bg-brand-soft hover:bg-brand-soft')}>
                       <div className="relative shrink-0">
                         <div className="size-14 overflow-hidden rounded-2xl"><PropertyImage src={c.property.cover} alt="" /></div>
-                        <Avatar name={c.other.name} src={c.other.avatarUrl} className="absolute -bottom-1 -end-1 size-7 text-[0.6rem] ring-2 ring-surface" />
+                        <Avatar name={c.other.name} src={c.other.avatarUrl} className="absolute -bottom-1 -end-1 size-7 text-xs ring-2 ring-surface" />
                       </div>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-baseline justify-between gap-2">
                           <p className={cn('truncate text-sm', c.unread ? 'font-bold' : 'font-semibold')}>{c.other.name}</p>
-                          {c.lastMessage && <span className="shrink-0 text-[0.7rem] text-muted">{ago(c.lastMessage.createdAt)}</span>}
+                          {c.lastMessage && <span className="shrink-0 text-xs text-muted">{ago(c.lastMessage.createdAt)}</span>}
                         </div>
-                        <p className="truncate text-xs text-muted">{c.property.title}</p>
+                        <p className="truncate text-xs text-muted"><ListingTitle p={c.property} /></p>
                         <div className="mt-1 flex items-center gap-2">
                           <p className={cn('min-w-0 flex-1 truncate text-xs', c.lastMessage?.kind === 'system' && 'italic', c.unread ? 'font-semibold text-ink' : 'text-muted')}>
                             {c.lastMessage?.body ?? t('لا رسائل بعد', 'No messages yet')}
                           </p>
-                          {c.unread > 0 && <span className="num grid min-w-5 shrink-0 place-items-center rounded-full bg-brand px-1.5 py-0.5 text-[0.7rem] font-bold text-on-brand" aria-label={t(`${c.unread} غير مقروءة`, `${c.unread} unread`)}>{c.unread}</span>}
+                          {c.unread > 0 && <span className="num grid min-w-5 shrink-0 place-items-center rounded-full bg-brand px-1.5 py-0.5 text-xs font-bold text-on-brand" aria-label={t(`${c.unread} غير مقروءة`, `${c.unread} unread`)}>{c.unread}</span>}
                         </div>
-                        {c.deal && <div className="mt-1.5"><StatusChip status={c.deal.status} className="!px-2 !py-0.5 !text-[0.65rem]" /></div>}
+                        {c.deal && <div className="mt-1.5"><StatusChip status={c.deal.status} className="!px-2 !py-0.5 !text-xs" /></div>}
                       </div>
                     </Link>
                   </li>

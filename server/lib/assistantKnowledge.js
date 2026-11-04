@@ -7,7 +7,8 @@ export const KNOWLEDGE = {
 - الإلغاء مسموح قبل التحويل. بعد التحويل لا يمكن الإلغاء مباشرة، بل تفتح تذكرة دعم (يرى المستخدم حالتها فقط).
 - قالب العقد يختلف حسب العملية: بيع أو إيجار أو استثمار.
 - الفرص الاستثمارية محاكاة فقط (لا أسهم حقيقية)، ولكل فرصة حد أدنى ومدة وعائد متوقع.
-- المزادات قريباً.
+- الاستشارات متاحة من صفحة الاستشارات: جلسة محادثة مباشرة مع مستشار يحمل رخصة فال من الهيئة العامة للعقار وراجع فريق ضامن مرفقاته، وبعد الجلسة يقيّم كل طرف الآخر. وللانضمام كمستشار: أنشئ حساباً، وأرفق رخصة فال وصورة الهوية، وتُراجع خلال 24 ساعة.
+- المزادات متاحة: مزايدة بعدّاد وقت على عقارات البيع، بدون خصم مبالغ، وصاحب أعلى مزايدة يكمل بصفقة عادية مع المالك.
 - في الملف الشخصي: رقم الجوال والعنوان الوطني المختصر (4 حروف + 4 أرقام). تظهر أرقام الجوال والأسماء الكاملة للطرفين بعد الاتفاق فقط.
 - الموقع يدعم العربية والإنجليزية والوضع الداكن وتكبير الخط.
 - المنصة لا تقدّم نصيحة قانونية أو مالية؛ وجّه المستخدم لمختص عند الحاجة.`,
@@ -18,7 +19,7 @@ export const KNOWLEDGE = {
 - Cancelling is allowed before the transfer. After the transfer you cannot cancel directly; open a support ticket (the user sees its status only).
 - The contract template depends on the operation: sale, rent or investment.
 - Investment opportunities are simulation-only (no real shares), each with a minimum investment, duration and expected return.
-- Auctions are coming soon.
+- Auctions are live: timed bidding on sale listings with no money charged; the highest bidder completes a normal deal with the owner.
 - Profile: phone number and short national address (4 letters + 4 digits). Phone numbers and full names are shown to both parties only after the agreement.
 - The site supports Arabic and English, dark mode and font-size scaling.
 - The platform gives no legal or financial advice; refer the user to a professional when needed.`,

@@ -1,5 +1,6 @@
 // غرفة الصفقة: المراحل + الخطوة التالية + الأطراف + المبلغ + العقد الرسمي + السجل الزمني
 import { useState, type ReactNode } from 'react';
+import { ListingTitle } from '@/components/ListingTitle';
 import { Link, useParams } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { ArrowLeft, Ban, ChevronLeft, FileText, LifeBuoy, MessageSquare, Phone, ShieldCheck, Star, Wallet } from 'lucide-react';
@@ -38,7 +39,7 @@ export default function DealRoom() {
     <nav aria-label="breadcrumb" className="mb-4 flex flex-wrap items-center gap-1.5 text-sm text-muted">
       <Link to="/app/deals" className="font-medium hover:text-ink">{t('الصفقات', 'Deals')}</Link>
       <ChevronLeft className="size-4 rtl:rotate-0 ltr:rotate-180" aria-hidden />
-      <span className="max-w-[60vw] truncate text-ink">{deal?.property.title ?? '…'}</span>
+      <span className="max-w-[60vw] truncate text-ink">{deal ? <ListingTitle p={deal.property} /> : '…'}</span>
     </nav>
   );
 
@@ -105,7 +106,7 @@ function Room({ deal, crumbs, changed, cancelOpen, setCancelOpen }: { deal: Deal
         <Link to={`/properties/${deal.property.id}`} className="block h-40 w-full shrink-0 overflow-hidden rounded-2xl sm:size-32" aria-label={deal.property.title}><PropertyImage src={deal.property.cover} alt={deal.property.title} /></Link>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2"><StatusChip status={deal.status} /><KindChip kind={deal.kind} />{deal.contract && <span className="num text-xs font-semibold text-muted">{deal.contract.number}</span>}</div>
-          <h1 className="mt-2 text-2xl font-bold leading-tight tracking-tight md:text-4xl">{deal.property.title}</h1>
+          <h1 className="mt-2 text-2xl font-bold leading-tight tracking-tight md:text-4xl"><ListingTitle p={deal.property} /></h1>
           <p className="mt-1 text-sm text-muted">{nameOf(meta.propertyTypes, deal.property.propertyType, lang)} · {nameOf(meta.districts, deal.property.district, lang)}{t('، جدة', ', Jeddah')}</p>
         </div>
         <div className="sm:text-end">

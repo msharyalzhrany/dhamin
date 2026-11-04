@@ -84,7 +84,7 @@ export function AssistantWidget() {
         )}
       </AnimatePresence>
       <motion.button onClick={() => setOpen((o) => !o)} whileHover={{ scale: 1.06 }} whileTap={{ scale: 0.94 }} aria-label={t('مساعد ضامن الذكي', 'Dhamin AI assistant')} aria-expanded={open}
-        className="fixed bottom-5 end-4 z-[70] grid size-14 place-items-center rounded-full bg-deep shadow-[0_12px_32px_-6px_rgba(0,0,0,0.55)] ring-2 ring-brand sm:end-6" style={{ animation: open ? undefined : 'pulse-ring 2.2s infinite' }}>
+        className={`fixed bottom-5 end-4 z-[70] grid size-14 place-items-center rounded-full bg-deep shadow-[0_12px_32px_-6px_rgba(0,0,0,0.55)] ring-2 ring-brand sm:end-6`} style={{ animation: open ? undefined : 'pulse-ring 2.2s infinite' }}>
         <AnimatePresence mode="wait" initial={false}>
           {open ? <motion.span key="x" initial={{ rotate: -90, opacity: 0 }} animate={{ rotate: 0, opacity: 1 }} exit={{ opacity: 0 }}><X className="size-6 text-white" /></motion.span>
             : <motion.span key="l" initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ opacity: 0 }}><AssistantAvatar className="size-14 bg-transparent ring-0" /></motion.span>}

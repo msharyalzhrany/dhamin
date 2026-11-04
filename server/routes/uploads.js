@@ -13,7 +13,9 @@ const MAX_BYTES = 5 * 1024 * 1024;
 const ALLOWED_MIME = ['image/jpeg', 'image/png', 'image/webp'];
 
 // نتعرف على نوع الصورة من أول بايتات الملف (لا نثق بالنوع الذي يرسله المتصفح)
-function sniff(buf) {
+// allowPdf: المستندات الخاصة فقط (الرخصة والهوية) تقبل PDF، وصور العقارات لا
+export function sniff(buf, allowPdf = false) {
+  if (allowPdf && buf.length >= 5 && buf.toString('latin1', 0, 5) === '%PDF-') return 'pdf';
   if (buf.length >= 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return 'jpg';
   if (buf.length >= 8 && buf.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return 'png';
   if (buf.length >= 12 && buf.toString('latin1', 0, 4) === 'RIFF' && buf.toString('latin1', 8, 12) === 'WEBP') return 'webp';

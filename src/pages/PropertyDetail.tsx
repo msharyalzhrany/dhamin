@@ -1,5 +1,6 @@
 // صفحة تفاصيل العقار — عامة؛ الإجراءات (تواصل/مفضلة) تتطلب دخولاً عبر useLoginGuard
 import { useCallback, useEffect, useState } from 'react';
+import { ListingTitle } from '@/components/ListingTitle';
 import { Link, useParams } from 'react-router-dom';
 import {
   Armchair, ArrowUpDown, Bath, BedDouble, BadgeCheck, CarFront, ChefHat, ChevronLeft, Cpu, DoorOpen, Dumbbell, Eye, Expand, FileSignature, Flower2,
@@ -9,7 +10,7 @@ import { api, errText } from '@/lib/api';
 import { Gallery } from '@/components/browse/Gallery';
 import { ActionCard } from '@/components/browse/ActionCard';
 import { useToggleFavorite } from '@/components/browse/hooks';
-import { PropertyFlipCard } from '@/components/PropertyCard';
+import { PropertyCard } from '@/components/PropertyCard';
 import { Avatar } from '@/components/Avatar';
 import { Badge, EmptyState, Skeleton } from '@/components/ui/misc';
 import { Button, LinkButton } from '@/components/ui/button';
@@ -77,13 +78,13 @@ function Detail({ p, onFav }: { p: Property; onFav: () => void }) {
       <nav aria-label="breadcrumb" className="mb-5 flex flex-wrap items-center gap-1.5 text-sm text-muted">
         <Link to="/properties" className="hover:text-ink">{t('العقارات', 'Properties')}</Link><ChevronLeft className="size-3.5 rtl:rotate-180" />
         <Link to={`/properties?listingType=${p.listingType}`} className="hover:text-ink">{L(meta.listingTypes.find((x) => x.id === p.listingType))}</Link><ChevronLeft className="size-3.5 rtl:rotate-180" />
-        <span className="line-clamp-1 text-ink">{p.title}</span>
+        <span className="line-clamp-1 text-ink"><ListingTitle p={p} /></span>
       </nav>
 
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_24rem]">
         <div className="min-w-0 space-y-8">
           <Gallery images={images} title={p.title}
-            overlay={closed ? <div className="absolute inset-x-0 top-0 flex items-center gap-2 bg-deep/85 px-4 py-3 text-sm font-semibold text-white backdrop-blur"><Check className="size-4 text-brand" />{p.status === 'reserved' ? t('محجوز — هذا العقار عليه صفقة جارية', 'Reserved — a deal is in progress') : t('مغلق — لم يعد متاحاً', 'Closed — no longer available')}</div> : null} />
+            overlay={closed ? <div className="absolute inset-x-0 top-0 flex items-center gap-2 bg-deep/85 px-4 py-3 text-sm font-semibold text-white backdrop-blur"><Check className="size-4 text-accent" />{p.status === 'reserved' ? t('محجوز — هذا العقار عليه صفقة جارية', 'Reserved — a deal is in progress') : t('مغلق — لم يعد متاحاً', 'Closed — no longer available')}</div> : null} />
 
           <header className="space-y-3">
             <div className="flex flex-wrap items-center gap-2">
@@ -92,7 +93,7 @@ function Detail({ p, onFav }: { p: Property; onFav: () => void }) {
               <Badge tone="outline">{nameOf(meta.usages, p.usage, lang)}</Badge>
               {closed && <Badge tone="dark">{p.status === 'reserved' ? t('محجوز', 'Reserved') : t('مغلق', 'Closed')}</Badge>}
             </div>
-            <h1 className="text-3xl font-bold leading-tight tracking-tight md:text-4xl">{p.title}</h1>
+            <h1 className="text-3xl font-bold leading-tight tracking-tight md:text-4xl"><ListingTitle p={p} /></h1>
             <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-muted">
               <span className="flex items-center gap-1.5"><MapPin className="size-4 text-brand-text" />{district}, {L(meta.city)}</span>
               {p.viewsCount != null && <span className="flex items-center gap-1.5 text-sm"><Eye className="size-4" /><span className="num">{num(p.viewsCount)}</span> {t('مشاهدة', 'views')}</span>}
@@ -129,7 +130,7 @@ function Detail({ p, onFav }: { p: Property; onFav: () => void }) {
             <div className="relative overflow-hidden rounded-3xl bg-deep p-6 text-white">
               <div className="bg-grid absolute inset-0" />
               <div className="relative flex items-center gap-4">
-                <span className="relative grid size-14 shrink-0 place-items-center rounded-full bg-brand text-on-brand"><span className="absolute inset-0 animate-[pulse-ring_2s_infinite] rounded-full" /><MapPin className="size-6" /></span>
+                <span className="relative grid size-14 shrink-0 place-items-center rounded-sm bg-brand text-on-brand"><span className="absolute inset-0 animate-[pulse-ring_2s_infinite] rounded-sm" /><MapPin className="size-6" /></span>
                 <div className="min-w-0"><p className="text-lg font-bold">{t('حي', 'District of')} {district}</p><p className="text-sm text-mist/75">{L(meta.city)}{p.addressNote ? ` · ${p.addressNote}` : ''}</p></div>
               </div>
               <p className="relative mt-4 text-xs text-mist/60">{t('العنوان الدقيق يُشارك داخل المحادثة بعد الاتفاق.', 'The exact address is shared in chat once you agree.')}</p>
@@ -201,7 +202,7 @@ function Similar({ p }: { p: Property }) {
   return (
     <section className="mt-16 space-y-6">
       <h2 className="text-2xl font-bold tracking-tight md:text-3xl">{t('عقارات مشابهة', 'Similar properties')}</h2>
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">{items.map((x) => <PropertyFlipCard key={x.id} p={x} onFavorite={toggle} />)}</div>
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">{items.map((x) => <PropertyCard key={x.id} p={x} onFavorite={toggle} />)}</div>
     </section>
   );
 }

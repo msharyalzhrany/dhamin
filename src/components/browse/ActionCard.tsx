@@ -57,7 +57,7 @@ export function ActionCard({ p, onFavorite }: { p: Property; onFavorite: () => v
               <div key={x.l} className="rounded-2xl bg-surface-2 p-2.5">
                 <x.i className="mx-auto size-4 text-brand-text" />
                 <dd className="num mt-1 text-xs font-bold">{x.v}</dd>
-                <dt className="text-[0.7rem] text-muted">{x.l}</dt>
+                <dt className="text-xs text-muted">{x.l}</dt>
               </div>
             ))}
           </dl>

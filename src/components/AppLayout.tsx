@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
-import { Handshake, Heart, Home, LayoutDashboard, LifeBuoy, LogOut, Menu, MessageSquare, Plus, UserRound, X } from 'lucide-react';
+import { Bell, ExternalLink, Gavel, MessagesSquare, ShieldCheck, Handshake, Heart, Home, LayoutDashboard, LifeBuoy, LogOut, Menu, MessageSquare, Plus, UserRound, X } from 'lucide-react';
 import { Logo } from '@/components/Logo';
 import { Avatar } from '@/components/Avatar';
 import { DisplayMenu, LangSwitch } from '@/components/PrefsMenu';
@@ -43,52 +43,73 @@ function AppLayout() {
   const [drawer, setDrawer] = useState(false);
   useEffect(() => { setDrawer(false); window.scrollTo(0, 0); }, [loc.pathname]);
 
-  const items = [
-    { to: '/app', end: true, icon: LayoutDashboard, label: t('لوحة التحكم', 'Dashboard') },
-    { to: '/app/properties', icon: Home, label: t('عقاراتي', 'My properties') },
-    { to: '/app/messages', icon: MessageSquare, label: t('الرسائل', 'Messages'), badge: unread },
-    { to: '/app/deals', icon: Handshake, label: t('الصفقات', 'Deals') },
-    { to: '/app/favorites', icon: Heart, label: t('المفضلة', 'Favorites') },
-    { to: '/app/profile', icon: UserRound, label: t('ملفي الشخصي', 'My profile') },
-    { to: '/app/support', icon: LifeBuoy, label: t('الدعم', 'Support') },
-  ];
+  const groups = [
+    { label: t('الرئيسية', 'Overview'), items: [
+      { to: '/app', end: true, icon: LayoutDashboard, label: t('لوحة التحكم', 'Dashboard') },
+      { to: '/app/messages', icon: MessageSquare, label: t('الرسائل', 'Messages'), badge: unread },
+      { to: '/app/consult', icon: MessagesSquare, label: t('الاستشارات', 'Consultations'), badge: me?.consultRequests },
+    ] },
+    { label: t('أعمالي', 'My business'), items: [
+      { to: '/app/properties', icon: Home, label: t('عقاراتي', 'My properties') },
+      { to: '/app/deals', icon: Handshake, label: t('الصفقات', 'Deals') },
+      { to: '/app/auctions', icon: Gavel, label: t('المزادات', 'Auctions') },
+      { to: '/app/favorites', icon: Heart, label: t('المفضلة', 'Favorites') },
+    ] },
+    { label: t('الحساب', 'Account'), items: [
+      { to: '/app/profile', icon: UserRound, label: t('ملفي الشخصي', 'My profile') },
+      { to: '/app/support', icon: LifeBuoy, label: t('الدعم', 'Support') },
+      ...(me?.isAdmin ? [{ to: '/app/admin', icon: ShieldCheck, label: t('لوحة الأدمن', 'Admin') }] : []),
+    ] },
+  ] as { label: string; items: { to: string; end?: boolean; icon: typeof Home; label: string; badge?: number }[] }[];
+  const current = groups.flatMap((g) => g.items).filter((i) => (i.end ? loc.pathname === i.to : loc.pathname.startsWith(i.to))).pop();
 
   const meter = (label: string, v: number, max: number) => (
     <div>
-      <div className="mb-1.5 flex justify-between text-xs text-white/70"><span>{label}</span><span className="num font-semibold text-white">{num(v)} / {num(max)}</span></div>
-      <div className="h-1.5 overflow-hidden rounded-full bg-white/15"><div className="h-full rounded-full bg-brand transition-all" style={{ width: `${Math.min(100, (v / Math.max(1, max)) * 100)}%` }} /></div>
+      <div className="mb-1.5 flex justify-between text-xs text-muted"><span>{label}</span><span className="num font-semibold text-ink">{num(v)} / {num(max)}</span></div>
+      <div className="h-1.5 overflow-hidden rounded-full bg-line"><div className="h-full rounded-full bg-brand transition-all" style={{ width: `${Math.min(100, (v / Math.max(1, max)) * 100)}%` }} /></div>
     </div>
   );
 
   const sidebar = (
-    <div className="flex h-full flex-col gap-6 bg-deep p-5 text-white">
-      <div className="flex items-center justify-between">
-        <Link to="/"><Logo className="text-white" /></Link>
-        <button className="grid size-9 place-items-center rounded-full hover:bg-white/10 lg:hidden" onClick={() => setDrawer(false)} aria-label={t('إغلاق', 'Close')}><X className="size-5" /></button>
+    <div className="flex h-full flex-col gap-5 overflow-y-auto border-e border-line bg-surface p-4">
+      <div className="flex items-center justify-between px-2 pt-1">
+        <Link to="/" aria-label={t('ضامن — الرئيسية', 'Dhamin — Home')}><Logo className="text-ink" /></Link>
+        <button className="grid size-9 place-items-center rounded-lg hover:bg-surface-2 lg:hidden" onClick={() => setDrawer(false)} aria-label={t('إغلاق', 'Close')}><X className="size-5" /></button>
       </div>
-      <nav className="flex flex-1 flex-col gap-1">
-        {items.map(({ to, icon: I, label, badge, end }) => (
-          <NavLink key={to} to={to} end={end}
-            className={({ isActive }) => cn('flex items-center gap-3 rounded-2xl px-4 py-3 text-sm font-medium transition-colors', isActive ? 'bg-brand text-on-brand' : 'text-white/75 hover:bg-white/10 hover:text-white')}>
-            <I className="size-[1.1rem]" />
-            <span className="flex-1">{label}</span>
-            {!!badge && <span className="num grid min-w-5 place-items-center rounded-full bg-white px-1.5 text-[11px] font-bold text-deep">{badge}</span>}
-          </NavLink>
+      <nav className="flex flex-1 flex-col gap-5">
+        {groups.map((g) => (
+          <div key={g.label}>
+            <p className="mb-1.5 px-3 text-xs font-semibold text-muted">{g.label}</p>
+            <div className="flex flex-col gap-0.5">
+              {g.items.map(({ to, icon: I, label, badge, end }) => (
+                <NavLink key={to} to={to} end={end}
+                  className={({ isActive }) => cn('flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors', isActive ? 'bg-brand text-on-brand' : 'text-ink hover:bg-surface-2')}>
+                  <I className="size-[1.15rem]" />
+                  <span className="flex-1">{label}</span>
+                  {!!badge && <span className="num grid min-w-5 place-items-center rounded-full bg-accent-fill px-1.5 text-xs font-bold text-white">{badge}</span>}
+                </NavLink>
+              ))}
+            </div>
+          </div>
         ))}
       </nav>
       {me && (
-        <div className="space-y-3 rounded-2xl border border-white/10 bg-white/5 p-4">
+        <div className="space-y-3 rounded-xl bg-surface-2 p-4">
           {meter(t('إعلانات نشطة', 'Active listings'), me.usage.activeListings, me.limits.activeListings)}
           {meter(t('صفقات نشطة', 'Active deals'), me.usage.activeDeals, me.limits.activeDeals)}
         </div>
       )}
-      <button onClick={async () => { await signOut(); nav('/'); }} className="flex items-center gap-3 rounded-2xl px-4 py-3 text-sm font-medium text-white/70 hover:bg-white/10 hover:text-white"><LogOut className="size-[1.1rem]" />{t('تسجيل الخروج', 'Sign out')}</button>
+      <div className="flex items-center gap-1 sm:hidden"><LangSwitch /><DisplayMenu /></div>
+      <div className="flex flex-col gap-0.5 border-t border-line pt-3">
+        <Link to="/" className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium hover:bg-surface-2"><ExternalLink className="size-[1.15rem]" />{t('الموقع العام', 'Public site')}</Link>
+        <button onClick={async () => { await signOut(); nav('/'); }} className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium hover:bg-surface-2"><LogOut className="size-[1.15rem]" />{t('تسجيل الخروج', 'Sign out')}</button>
+      </div>
     </div>
   );
 
   return (
-    <div className="min-h-screen lg:ps-72">
-      <aside className="fixed inset-y-0 start-0 z-40 hidden w-72 lg:block">{sidebar}</aside>
+    <div className="min-h-screen bg-surface-2 lg:ps-64">
+      <aside className="fixed inset-y-0 start-0 z-40 hidden w-64 lg:block">{sidebar}</aside>
       <AnimatePresence>
         {drawer && (
           <div className="fixed inset-0 z-[80] lg:hidden">
@@ -98,13 +119,14 @@ function AppLayout() {
         )}
       </AnimatePresence>
 
-      <div className="sticky top-0 z-30 flex items-center gap-2 border-b border-line bg-bg/85 px-4 py-3 backdrop-blur-xl sm:px-6 lg:px-8">
-        <button className="grid size-10 place-items-center rounded-full hover:bg-surface-2 lg:hidden" onClick={() => setDrawer(true)} aria-label={t('القائمة', 'Menu')}><Menu className="size-6" /></button>
+      <div className="sticky top-0 z-30 flex items-center gap-2 border-b border-line bg-surface px-4 py-3 sm:px-6 lg:px-8">
+        <button className="grid size-10 place-items-center rounded-lg hover:bg-surface-2 lg:hidden" onClick={() => setDrawer(true)} aria-label={t('القائمة', 'Menu')}><Menu className="size-6" /></button>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm text-muted">{me ? t(me.welcome.ar, me.welcome.en) : ''}</p>
+          <p className="truncate font-display text-lg font-semibold">{current?.label ?? t('لوحة التحكم', 'Dashboard')}</p>
         </div>
         <Link to="/app/properties/new" className={buttonStyles('primary', 'sm', 'hidden sm:inline-flex')}><Plus className="size-4" />{t('إضافة عقار', 'Add property')}</Link>
-        <LangSwitch /><DisplayMenu />
+        <Link to="/app/messages" aria-label={t('الرسائل', 'Messages')} className="relative grid size-10 place-items-center rounded-lg hover:bg-surface-2"><Bell className="size-5" />{unread > 0 && <span className="num absolute end-1 top-1 grid min-w-4 place-items-center rounded-full bg-accent-fill px-1 text-xs font-bold text-white">{unread}</span>}</Link>
+        <div className="hidden items-center gap-1 sm:flex"><LangSwitch /><DisplayMenu /></div>
         <Link to="/app/profile" aria-label={t('ملفي', 'Profile')}><Avatar name={user?.name} src={me?.profile.avatarUrl} className="size-10" /></Link>
       </div>
 

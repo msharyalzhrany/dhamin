@@ -1,5 +1,6 @@
 // صفحة الفرص الاستثمارية + محاكي الاستثمار (محاكاة فقط — لا أسهم حقيقية)
 import { useEffect, useMemo, useState } from 'react';
+import { ListingTitle } from '@/components/ListingTitle';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowRight, Calculator, Gavel, Info, Timer, TrendingUp, Wallet, Coins, Landmark } from 'lucide-react';
 import { api, errText } from '@/lib/api';
@@ -55,19 +56,18 @@ export default function Invest() {
 
   return (
     <div>
-      <section className="relative isolate overflow-hidden pb-16 pt-32 text-white md:pb-24 md:pt-44">
-        <img src="/img/riyadh-night.jpg" alt="" className="absolute inset-0 -z-20 size-full object-cover" />
-        <div className="absolute inset-0 -z-10 bg-deep/85" />
-        <div className="bg-grid absolute inset-0 -z-10" />
+      <section className="dark relative isolate overflow-hidden pb-16 pt-36 text-ink md:pb-24 md:pt-48">
+        <img src="/img/bg-skyline.jpg" alt="" className="kenburns absolute inset-0 -z-20 size-full object-cover" />
+        <div className="page-fade absolute inset-0 -z-10" />
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
           <Reveal className="max-w-3xl space-y-5">
-            <span className="text-xs font-semibold uppercase tracking-[0.18em] text-brand">{t('الاستثمار العقاري', 'Real-estate investing')}</span>
-            <h1 className="text-4xl font-bold leading-tight tracking-tight md:text-6xl">{t('استثمر في عقارات جدة بحصص صغيرة', 'Invest in Jeddah property with small tickets')}</h1>
-            <p className="text-lg leading-relaxed text-mist/80">{t('اختر فرصة، جرّب المبلغ في المحاكي، ثم ابدأ صفقة موثّقة بعقد مختوم وتوقيع إلكتروني.', 'Pick an opportunity, test your amount in the simulator, then start a deal backed by a sealed contract and e-signature.')}</p>
-            <p className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-sm font-medium backdrop-blur"><Info className="size-4 shrink-0 text-brand" />{t('محاكاة استثمارية — لا تُباع أسهم حقيقية', 'Simulation only — no real shares are sold')}</p>
+            <span className="eyebrow-line text-lg font-semibold text-brand-text md:text-xl [&::after]:hidden">{t('الاستثمار العقاري', 'Real-estate investing')}</span>
+            <h1 className="text-4xl font-semibold leading-tight md:text-6xl">{t('استثمر في عقارات جدة بحصص صغيرة', 'Invest in Jeddah property with small tickets')}</h1>
+            <p className="text-lg leading-relaxed text-muted">{t('اختر فرصة، جرّب المبلغ في المحاكي، ثم ابدأ صفقة موثّقة بعقد مختوم وتوقيع إلكتروني.', 'Pick an opportunity, test your amount in the simulator, then start a deal backed by a sealed contract and e-signature.')}</p>
+            <p className="inline-flex items-center gap-2 rounded-sm border border-line bg-surface/80 px-4 py-2 text-sm font-medium backdrop-blur"><Info className="size-4 shrink-0 text-brand-text" />{t('محاكاة استثمارية — لا تُباع أسهم حقيقية', 'Simulation only — no real shares are sold')}</p>
             <div className="flex flex-wrap gap-3 pt-2">
-              <a href="#opportunities" className="inline-flex h-12 items-center rounded-full bg-brand px-7 font-semibold text-on-brand transition hover:brightness-110">{t('تصفّح الفرص', 'See opportunities')}</a>
-              <a href="#simulator" className="inline-flex h-12 items-center gap-2 rounded-full border border-white/25 bg-white/10 px-7 font-semibold backdrop-blur hover:bg-white/20"><Calculator className="size-4" />{t('جرّب المحاكي', 'Try the simulator')}</a>
+              <a href="#opportunities" className="inline-flex h-12 items-center rounded-sm bg-brand px-7 font-semibold text-on-brand transition hover:brightness-110">{t('تصفّح الفرص', 'See opportunities')}</a>
+              <a href="#simulator" className="inline-flex h-12 items-center gap-2 rounded-sm border border-line bg-surface/80 px-7 font-semibold backdrop-blur hover:bg-surface"><Calculator className="size-4" />{t('جرّب المحاكي', 'Try the simulator')}</a>
             </div>
           </Reveal>
         </div>
@@ -113,7 +113,7 @@ export default function Invest() {
       <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
         <Link to="/auctions" className="group flex flex-wrap items-center gap-4 rounded-3xl border border-line bg-surface p-5 shadow-card transition hover:border-brand/60">
           <span className="grid size-12 place-items-center rounded-2xl bg-brand-soft text-brand-text"><Gavel className="size-6" /></span>
-          <div className="min-w-0 flex-1"><p className="font-bold">{t('المزادات — قريباً', 'Auctions — coming soon')}</p><p className="text-sm text-muted">{t('نجهّز مزادات عقارية شفافة داخل ضامن.', 'We are preparing transparent property auctions on Dhamin.')}</p></div>
+          <div className="min-w-0 flex-1"><p className="font-bold">{t('المزادات', 'Auctions')}</p><p className="text-sm text-muted">{t('زايد على عقارات البيع بعدّاد حي وسجل مزايدات مفتوح.', 'Bid on sale listings with a live countdown and an open bid history.')}</p></div>
           <ArrowRight className="size-5 text-muted transition group-hover:text-brand-text rtl:rotate-180" />
         </Link>
       </section>
@@ -136,7 +136,7 @@ function OppCard({ p, onSim }: { p: Property; onSim: () => void }) {
     <article className="flex h-full flex-col gap-5 rounded-3xl border border-line bg-surface p-6 shadow-card transition hover:-translate-y-1 hover:border-brand/50">
       <div className="space-y-3">
         <div className="flex flex-wrap items-center gap-2"><Badge>{nameOf(meta.propertyTypes, p.propertyType, lang)}</Badge><Badge tone="outline">{nameOf(meta.districts, p.district, lang)}</Badge></div>
-        <h3 className="line-clamp-2 min-h-[3.2rem] text-xl font-bold leading-snug"><Link to={`/properties/${p.id}`} className="hover:text-brand-text">{p.title}</Link></h3>
+        <h3 className="line-clamp-2 min-h-[3.2rem] text-xl font-bold leading-snug"><Link to={`/properties/${p.id}`} className="hover:text-brand-text"><ListingTitle p={p} /></Link></h3>
       </div>
       <div>
         <p className="text-xs text-muted">{t('المبلغ المحصّل', 'Amount raised')}</p>
@@ -149,7 +149,7 @@ function OppCard({ p, onSim }: { p: Property; onSim: () => void }) {
       </dl>
       <div className="mt-auto grid gap-2 pt-1">
         <LinkButton to={`/properties/${p.id}`} size="lg" className="w-full">{t('استثمر الآن', 'Invest now')}<ArrowRight className="size-4 rtl:rotate-180" /></LinkButton>
-        <button type="button" onClick={onSim} className={cn('h-11 rounded-full text-sm font-semibold text-brand-text transition hover:bg-brand-soft')}><Calculator className="me-1.5 inline size-4" />{t('جرّب في المحاكي', 'Try in simulator')}</button>
+        <button type="button" onClick={onSim} className={cn('h-11 rounded-sm text-sm font-semibold text-brand-text transition hover:bg-brand-soft')}><Calculator className="me-1.5 inline size-4" />{t('جرّب في المحاكي', 'Try in simulator')}</button>
       </div>
     </article>
   );
