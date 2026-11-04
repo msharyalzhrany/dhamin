@@ -49,9 +49,9 @@ export function PropertyCard({ p, onFavorite, className }: { p: Property; onFavo
             {specs.map(({ i: I, v, l }) => <div key={l} className="flex items-center gap-1.5 text-sm"><I className="size-4 text-brand-text" /><dt className="sr-only">{l}</dt><dd className="num font-semibold">{v}</dd></div>)}
           </dl>
         )}
-        {inv && <div className="mt-4"><div className="mb-1.5 flex justify-between text-xs"><span className="text-muted">{t('تم جمع', 'Raised')}</span><span className="num font-bold">{inv.progressPct}%</span></div><Progress value={inv.progressPct} hatched={false} /></div>}
+        {inv && <div className="mt-4"><div className="mb-1.5 flex justify-between text-xs"><span className="text-muted">{t('المبلغ المجموع', 'Raised')}</span><span className="num font-bold">{inv.progressPct}%</span></div><Progress value={inv.progressPct} hatched={false} /></div>}
         <div className="mt-auto flex items-center justify-between gap-3 pt-4">
-          <p className="num text-xl font-bold text-brand-text">{priceLabel(p, money, lang)}</p>
+          <p className="num text-xl font-bold text-price">{priceLabel(p, money, lang)}</p>
           <ArrowRight className="size-5 text-muted transition group-hover:text-brand-text rtl:rotate-180" />
         </div>
       </div>

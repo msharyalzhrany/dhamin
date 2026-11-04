@@ -100,7 +100,7 @@ export default function Dashboard() {
       {data && k && (
         <>
           {/* المؤشرات */}
-          <div className="grid grid-cols-2 gap-4 md:grid-cols-3 2xl:grid-cols-6">
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-4 md:grid-cols-3 2xl:grid-cols-6">
             <KpiCard delay={0} to="/app/properties" icon={<Home className="size-5" />} label={t('إعلانات نشطة', 'Active listings')}>
               <BigNum to={k.activeListings} suffix={<span className="num">/ {num(lim?.activeListings ?? 5)}</span>} />
               <MiniMeter value={k.activeListings} max={lim?.activeListings ?? 5} />

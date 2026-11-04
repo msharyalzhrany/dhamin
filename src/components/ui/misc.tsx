@@ -27,7 +27,7 @@ export function Progress({ value, className, hatched = true }: { value: number; 
   return (
     <div className={cn('h-2.5 w-full overflow-hidden rounded-sm bg-line', className)} role="progressbar" aria-valuenow={Math.round(value)} aria-valuemin={0} aria-valuemax={100}>
       <motion.div initial={{ width: 0 }} whileInView={{ width: `${Math.min(100, Math.max(0, value))}%` }} viewport={{ once: true }} transition={{ duration: 1, ease: [0.22, 1, 0.36, 1] }}
-        className={cn('h-full rounded-sm bg-brand', hatched && 'hatch')} />
+        className={cn('h-full rounded-sm bg-progress-fill', hatched && 'hatch')} />
     </div>
   );
 }

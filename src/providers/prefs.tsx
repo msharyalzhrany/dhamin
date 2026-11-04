@@ -4,7 +4,10 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 
 export type Lang = 'ar' | 'en';
 export type Theme = 'light' | 'dark' | 'system';
-export const FONT_STEPS = [0.875, 1, 1.125, 1.25, 1.4] as const;
+export const FONT_STEPS = [0.75, 0.875, 1, 1.125, 1.25, 1.375, 1.5] as const;
+const FONT_DEFAULT = 2; // 100%
+// القيمة القديمة `font` كانت موقعاً في السلم السابق [0.875, 1, 1.125, 1.25, 1.4]
+const OLD_FONT = [1, 2, 3, 4, 5];
 
 type Prefs = { lang: Lang; theme: Theme; font: number };
 const KEY = 'dhamin-prefs-v2';
@@ -15,10 +18,10 @@ function load(): Prefs {
     return {
       lang: p.lang === 'en' ? 'en' : 'ar',
       theme: ['light', 'dark', 'system'].includes(p.theme) ? p.theme : 'light',
-      font: typeof p.font === 'number' && p.font >= 0 && p.font < FONT_STEPS.length ? p.font : 1,
+      font: typeof p.fontStep === 'number' && FONT_STEPS[p.fontStep] ? p.fontStep : OLD_FONT[p.font] ?? FONT_DEFAULT,
     };
   } catch {
-    return { lang: 'ar', theme: 'light', font: 1 };
+    return { lang: 'ar', theme: 'light', font: FONT_DEFAULT };
   }
 }
 
@@ -63,7 +66,7 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
     d.dir = dir;
     d.classList.toggle('dark', dark);
     d.style.fontSize = `${16 * FONT_STEPS[p.font]}px`; // كل أحجام Tailwind بالـ rem فتكبر/تصغر معه
-    try { localStorage.setItem(KEY, JSON.stringify(p)); } catch { /* وضع خاص */ }
+    try { localStorage.setItem(KEY, JSON.stringify({ lang: p.lang, theme: p.theme, fontStep: p.font })); } catch { /* وضع خاص */ }
   }, [p, dark, dir]);
 
   const loc = p.lang === 'ar' ? 'ar-SA-u-ca-gregory-nu-latn' : 'en-US';
@@ -75,7 +78,7 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
     setTheme: (theme) => setP((x) => ({ ...x, theme })),
     fontUp: () => setP((x) => ({ ...x, font: Math.min(FONT_STEPS.length - 1, x.font + 1) })),
     fontDown: () => setP((x) => ({ ...x, font: Math.max(0, x.font - 1) })),
-    fontReset: () => setP((x) => ({ ...x, font: 1 })),
+    fontReset: () => setP((x) => ({ ...x, font: FONT_DEFAULT })),
     t: (ar, en) => (p.lang === 'ar' ? ar : en),
     L: (x) => (x ? x[p.lang] : ''),
     num: (n, o) => new Intl.NumberFormat(loc, o).format(n),

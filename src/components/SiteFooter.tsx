@@ -56,9 +56,9 @@ export function SiteFooter() {
             <div><p className="text-sm text-muted">{t('الموقع', 'Location')}</p><p className="text-2xl text-white">{t(CONTACT.location.ar, CONTACT.location.en)}</p></div>
           </div>
           {CONTACT.email && (
-            <div className="flex items-center gap-4">
+            <div className="flex min-w-0 items-center gap-4">
               <Mail className="size-11 shrink-0 text-white" />
-              <div className="min-w-0"><p className="text-sm text-muted">{t('البريد الإلكتروني', 'Email')}</p><a href={`mailto:${CONTACT.email}`} dir="ltr" className="block truncate text-2xl text-white transition hover:text-accent">{CONTACT.email}</a></div>
+              <div className="min-w-0"><p className="text-sm text-muted">{t('البريد الإلكتروني', 'Email')}</p><a href={`mailto:${CONTACT.email}`} dir="ltr" className="block text-2xl [overflow-wrap:anywhere] text-white transition hover:text-accent">{CONTACT.email}</a></div>
             </div>
           )}
         </div>

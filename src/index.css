@@ -46,6 +46,8 @@
   --muted: color-mix(in srgb, var(--deep) 80%, #fff);
   --line: color-mix(in srgb, var(--deep) 13%, transparent);
   --brand-soft: var(--soft);
+  --progress-fill: var(--brand);
+  --price: var(--brand-text);
   --shadow: 0 1px 2px color-mix(in srgb, var(--deep) 6%, transparent), 0 12px 32px -16px color-mix(in srgb, var(--deep) 22%, transparent);
 }
 .dark {
@@ -57,6 +59,9 @@
   --line: color-mix(in srgb, var(--white) 14%, transparent);
   --brand-text: color-mix(in srgb, var(--brand) 55%, #fff);
   --brand-soft: color-mix(in srgb, var(--brand) 22%, var(--deep));
+  --hero: color-mix(in srgb, var(--deep) 68%, #000);
+  --progress-fill: var(--accent);
+  --price: var(--accent);
   --shadow: 0 1px 2px rgb(0 0 0 / .4), 0 16px 40px -16px rgb(0 0 0 / .7);
 }
 
@@ -78,6 +83,8 @@
   --color-red: var(--red);
   --color-accent: var(--accent);
   --color-accent-fill: var(--accent-fill, var(--brand));
+  --color-progress-fill: var(--progress-fill);
+  --color-price: var(--price);
   --font-sans: "IBM Plex Sans Arabic", system-ui, sans-serif;
   --font-brand: var(--font-sans);
   --font-display: var(--font-sans);

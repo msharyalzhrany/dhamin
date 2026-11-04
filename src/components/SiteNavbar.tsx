@@ -125,15 +125,15 @@ export function SiteNavbar() {
     const Arrow = lang === 'ar' ? ArrowLeft : ArrowRight;
 
   return (
-    <header className={cn('fixed inset-x-0 top-0 z-50 border-b transition-all duration-300', clear ? 'border-transparent bg-transparent' : 'border-line bg-surface shadow-md', light && 'bg-gradient-to-b from-black/55 to-transparent')}>
+    <header className={cn('@container fixed inset-x-0 top-0 z-50 border-b transition-all duration-300', clear ? 'border-transparent bg-transparent' : 'border-line bg-surface shadow-md', light && 'bg-gradient-to-b from-black/55 to-transparent')}>
       <div onMouseLeave={() => setOpen(null)} className="relative mx-auto w-full max-w-[90rem]">
         <motion.span aria-hidden style={{ scaleX: scrollYProgress }} className={cn('absolute inset-x-0 -bottom-px h-0.5 origin-left bg-accent rtl:origin-right', clear && 'hidden')} />
         <motion.div layout transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
           className="text-ink">
           <div className="flex items-center justify-between gap-4 px-4 py-2.5 sm:px-8">
-            <Link to="/" className="shrink-0" aria-label={t('ضامن — الرئيسية', 'Dhamin — Home')}><Logo className={cn('h-14', light ? 'text-white' : 'text-ink')} /></Link>
+            <Link to="/" className="shrink-0" aria-label={t('ضامن — الرئيسية', 'Dhamin — Home')}><Logo className={cn('h-[min(3.5rem,56px,calc((100cqw-12rem)/2.98))]', light ? 'text-white' : 'text-ink')} /></Link>
 
-            <nav className="hidden items-center gap-1 lg:flex" aria-label="main">
+            <nav className="hidden items-center gap-1 @5xl:flex" aria-label="main">
               {MEGA.map((m) => {
                 const mm = megaFor(m);
                 const isOpen = open === m.id;
@@ -214,8 +214,8 @@ export function SiteNavbar() {
               )}
             </div>
 
-            <div className={cn('flex items-center gap-1 lg:hidden', light && 'text-white')}>
-              <LangSwitch dark={light} />
+            <div className={cn('flex items-center gap-1 @5xl:hidden', light && 'text-white')}>
+              <LangSwitch dark={light} className="lg:hidden" />
               <button onClick={() => setMobile((v) => !v)} aria-label={t('القائمة', 'Menu')} aria-expanded={mobile} className="grid size-10 place-items-center rounded-full hover:bg-surface-2">
                 {mobile ? <X className="size-6" /> : <Menu className="size-6" />}
               </button>
@@ -225,7 +225,7 @@ export function SiteNavbar() {
           {/* قائمة الجوال */}
           <AnimatePresence initial={false}>
             {mobile && (
-              <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.3 }} className="max-h-[75vh] overflow-y-auto lg:hidden">
+              <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.3 }} className="max-h-[75vh] overflow-y-auto @5xl:hidden">
                 <div className="flex flex-col gap-1 px-5 pb-6">
                   {MEGA.map((m) => (
                     <div key={m.id}>
