@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { and, eq, count, desc } from 'drizzle-orm';
 import { db, properties } from '../db/index.js';
 import { getUser, readJson, parse } from '../lib/http.js';
-import { faqAnswer } from '../lib/faq.js';
+import { faqAnswer, faqMatch } from '../lib/faq.js';
 import { systemPrompt } from '../lib/assistantKnowledge.js';
 import { countOpenDeals, limitsFor } from '../lib/dealLogic.js';
 import { actionDeals } from '../lib/dashboardData.js';
@@ -50,6 +50,7 @@ async function listingsContext(message, history) {
   const names = { sale: 'بيع', rent: 'إيجار', invest: 'استثمار' };
   return {
     total,
+    specific: !!(district || type),
     items: rows.map((r) => ({
       title: r.title, district: JEDDAH_DISTRICTS.find((d) => d.id === r.district)?.ar ?? r.district,
       type: PROPERTY_TYPES.find((t) => t.id === r.propertyType)?.ar ?? r.propertyType,
@@ -101,12 +102,19 @@ assistantRoutes.post('/', async (c) => {
     }
   }
   // بدون Gemini: إذا كان السؤال عن عقارات نعرض نتائج حقيقية من قاعدة البيانات
-  const found = await listingsContext(body.message, body.history).catch(() => null);
-  if (found?.items.length) {
-    const ar = body.lang !== 'en';
+  // نبحث بالسؤال الحالي فقط، وسؤال "كيف/هل" عن المنصة يأخذ إجابته الجاهزة أولاً
+  const found = await listingsContext(body.message).catch(() => null);
+  const faq = faqMatch(body.message, body.lang);
+  const question = /^(كيف|هل|ليش|لماذا|لمذا|ما|وش|ايش|how|why|what|can|do|does)\b/.test(normalize(body.message));
+  const ar = body.lang !== 'en';
+  const search = found && (!faq || (found.specific && !question));
+  if (search && !found.items.length && found.specific) {
+    return c.json({ reply: ar ? 'ما لقيت عقار مطابق الآن. جرّب حياً أو نوع عقار آخر، أو افتح صفحة العقارات: /properties' : 'No matching properties right now. Try another district or type, or open the listings page: /properties', source: 'search' });
+  }
+  if (search && found.items.length) {
     const lines = found.items.map((x) => `• ${x.title} — ${x.district} — ${x.price.toLocaleString('en-US')} ${ar ? 'ريال' : 'SAR'}\n  ${x.link}`);
     const head = ar ? `لقيت لك ${found.total} عقار مطابق، هذي أحدث ${found.items.length}:` : `Found ${found.total} matching properties, newest ${found.items.length}:`;
     return c.json({ reply: `${head}\n${lines.join('\n')}`, source: 'search' });
   }
-  return c.json({ reply: faqAnswer(body.message, body.lang), source: 'faq' });
+  return c.json({ reply: faq ?? faqAnswer(body.message, body.lang), source: 'faq' });
 });
