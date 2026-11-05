@@ -22,12 +22,15 @@ export const FAQ = [
   E('signature', ['توقيع', 'وقع', 'اوقع', 'sign', 'signature', 'signing'],
     'التوقيع إلكتروني: تكتب اسمك تماماً كما هو في حسابك ثم تضغط توقيع. عندما يوقّع الطرفان ينتقل العقد لمرحلة التحويل.',
     'Signing is electronic: type your name exactly as in your account and press sign. When both parties have signed the deal moves on to the transfer step.'),
-  E('cancel', ['الغاء', 'الغي', 'تراجع', 'cancel', 'withdraw', 'back out'],
+  E('cancel', ['الغاء', 'الغي', 'الغي الصفقه', 'الغاء الصفقه', 'تراجع', 'cancel', 'withdraw', 'back out'],
     'يمكنك إلغاء الصفقة في أي مرحلة قبل تأكيد التحويل مع كتابة السبب، ويعود العقار متاحاً. بعد "تم التحويل" لا يمكن الإلغاء مباشرة، افتح تذكرة دعم.',
     'You can cancel a deal at any stage before the transfer is confirmed, with a reason, and the property becomes available again. After "Transferred" you cannot cancel directly; open a support ticket.'),
   E('ticket', ['تذكرة', 'دعم', 'شكوى', 'مشكلة', 'نزاع', 'ticket', 'support', 'complaint', 'problem', 'dispute', 'help'],
     'عند وجود مشكلة (خصوصاً بعد التحويل) افتح تذكرة دعم من صفحة الدعم واربطها بالصفقة. تتحول الصفقة إلى "متنازع عليها" ويراجعها فريق ضامن، وترى أنت حالة التذكرة فقط.',
     'If there is a problem (especially after the transfer) open a support ticket and link it to the deal. The deal becomes "disputed", the Dhamin team reviews it, and you can see the ticket status only.'),
+  E('money', ['اموال', 'الاموال', 'فلوس', 'تنتقل', 'تمر', 'حواله', 'مبلغ', 'money', 'funds', 'go through', 'escrow', 'hold my'],
+    'لا، الأموال لا تمر عبر ضامن. التحويل يتم مباشرة بين الطرفين، والمنصة توثّق تأكيد "تم التحويل" و"تم الاستلام" فقط.',
+    'No, money does not move through Dhamin. The transfer happens directly between both parties, and the platform only records the "Transferred" and "Received" confirmations.'),
   E('invest', ['استثمار', 'استثمر', 'مستثمر', 'عائد', 'اسهم', 'invest', 'investment', 'return', 'shares', 'roi'],
     'الفرص الاستثمارية محاكاة فقط (لا أسهم ولا أموال حقيقية). لكل فرصة حد أدنى للاستثمار ومدة وعائد متوقع، ويظهر المبلغ المحصّل مقابل المطلوب.',
     'Investment opportunities are simulation only (no real shares or money). Each has a minimum investment, a duration and an expected return, and shows the amount raised versus the target.'),
@@ -40,9 +43,9 @@ export const FAQ = [
   E('profile', ['ملف', 'جوال', 'عنوان وطني', 'العنوان', 'توثيق', 'صورة شخصية', 'profile', 'phone', 'national address', 'verify', 'avatar'],
     'من صفحة الحساب أضف رقم جوالك (05xxxxxxxx) والعنوان الوطني المختصر (4 حروف + 4 أرقام مثل RRRD2929) وصورة ونبذة. هذه البيانات تدخل في العقد، ولا تظهر أرقام الجوال للطرف الآخر إلا بعد الاتفاق.',
     'On the account page add your phone (05xxxxxxxx), your short national address (4 letters + 4 digits, e.g. RRRD2929), a photo and a bio. They feed into the contract; phone numbers are shown to the other party only after the agreement.'),
-  E('prefs', ['لغة', 'انجليزي', 'داكن', 'ليلي', 'مظلم', 'خط', 'حجم الخط', 'language', 'english', 'arabic', 'dark', 'font', 'theme'],
-    'يمكنك تبديل اللغة (عربي/English) والوضع الداكن وتكبير حجم الخط من أدوات الواجهة في أعلى الصفحة.',
-    'You can switch the language (Arabic/English), dark mode and font size from the interface controls at the top of the page.'),
+  E('prefs', ['لغة', 'انجليزي', 'داكن', 'ليلي', 'مظلم', 'خط', 'الخط', 'حجم الخط', 'تكبير', 'اكبر الخط', 'language', 'english', 'arabic', 'dark', 'font', 'theme'],
+    'يمكنك تبديل اللغة (عربي/English) والوضع الداكن وحجم الخط من 75% إلى 150% من أدوات الواجهة في أعلى الصفحة.',
+    'You can switch the language (Arabic/English), dark mode and text size (75% to 150%) from the interface controls at the top of the page.'),
   E('safety', ['امان', 'آمن', 'دفع', 'مدفوعات', 'احتيال', 'نصب', 'ثقة', 'فلوس', 'safe', 'safety', 'payment', 'pay', 'scam', 'fraud', 'trust', 'secure'],
     'للأمان: لا تحوّل أي مبلغ قبل توقيع العقد من الطرفين، ولا تشارك بياناتك البنكية في المحادثة. الأسماء الكاملة والجوالات لا تظهر إلا بعد الاتفاق، ويمكنك فتح تذكرة دعم في أي وقت. ضامن لا يقدّم نصيحة قانونية أو مالية.',
     'For safety: never transfer money before both parties sign the contract and never share bank details in chat. Full names and phones appear only after agreement, and you can open a support ticket anytime. Dhamin does not give legal or financial advice.'),
@@ -78,7 +81,8 @@ const DEFAULT_REPLY = {
   en: "I didn't quite get that, could you rephrase? I can help with: login, limits, adding a property, deal steps, contract and signing, cancelling, support tickets, investment, auctions, your profile, language and dark mode, and safety.",
 };
 
-export function faqAnswer(message, lang) {
+// يرجع الإجابة المطابقة أو null إذا لم يطابق السؤال أي موضوع
+export function faqMatch(message, lang) {
   const l = lang === 'en' ? 'en' : 'ar';
   const text = ` ${normalize(message)} `;
   let best = null;
@@ -99,5 +103,9 @@ export function faqAnswer(message, lang) {
       best = e;
     }
   }
-  return best ? best[l] : DEFAULT_REPLY[l];
+  return best ? best[l] : null;
+}
+
+export function faqAnswer(message, lang) {
+  return faqMatch(message, lang) ?? DEFAULT_REPLY[lang === 'en' ? 'en' : 'ar'];
 }

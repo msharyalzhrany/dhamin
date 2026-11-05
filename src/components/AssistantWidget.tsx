@@ -33,6 +33,8 @@ export function AssistantWidget() {
     t('ما خطوات الصفقة؟', 'What are the deal steps?'),
     t('كيف يعمل العقد والتوقيع؟', 'How do contract & e-signature work?'),
     t('كم عدد العقارات المسموح؟', 'How many listings can I have?'),
+    t('هل تنتقل الأموال عبر ضامن؟', 'Does money move through Dhamin?'),
+    t('شقق للإيجار في الروضة', 'Apartments for rent in Al Rawdah'),
   ];
 
   async function send(m: string) {
