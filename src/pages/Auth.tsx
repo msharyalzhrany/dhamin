@@ -38,7 +38,7 @@ function Shell({ mode, children }: { mode: 'login' | 'signup'; children: React.R
   const tabs = [['login', t('تسجيل الدخول', 'Sign in'), `/login${qs}`], ['signup', t('حساب جديد', 'New account'), `/signup${qs}`]] as const;
   return (
     <div className="relative grid min-h-svh bg-deep lg:grid-cols-[1fr_auto]">
-      <video className="fixed inset-0 size-full object-cover" autoPlay={!reduce} loop muted playsInline poster="/img/hero-poster-jeddah.jpg" aria-hidden="true"><source src="/video/hero-720.mp4" type="video/mp4" media="(max-width: 767px)" /><source src="/video/hero-1080.mp4" type="video/mp4" /></video>
+      <video className="fixed inset-0 size-full object-cover" autoPlay={!reduce} loop muted playsInline poster="/img/hero-poster-jeddah.jpg" aria-hidden="true"><source src="/video/hero-4k.mp4" type="video/mp4" media="(min-width: 2000px)" /><source src="/video/hero-720.mp4" type="video/mp4" media="(max-width: 767px)" /><source src="/video/hero-1080.mp4" type="video/mp4" /></video>
 
       {/* رسالة الهوية فوق الفيديو */}
       <div className="relative hidden flex-col justify-end p-10 text-white lg:flex xl:p-14">

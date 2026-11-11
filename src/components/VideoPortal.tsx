@@ -105,8 +105,9 @@ export function VideoPortal() {
   return (
     <section ref={ref} className="relative h-[200svh] bg-bg">
       <div ref={stage} className={cn('sticky top-0 h-svh overflow-hidden bg-deep [perspective:1400px]', covered && 'hidden')}>
-        {/* لتغيير الفيديو: استبدل public/video/hero-1080.mp4 و hero-720.mp4 (للجوال) */}
+        {/* لتغيير الفيديو: استبدل public/video/hero-1080.mp4 و hero-720.mp4 (للجوال) و hero-4k.mp4 (للشاشات الكبيرة جداً) */}
         <motion.video ref={video} style={{ scale, rotateX, rotateY, x: tx, y: ty }} className="absolute inset-0 size-full object-cover" autoPlay={!reduce} loop muted playsInline preload="auto" poster="/img/hero-poster-jeddah.jpg" aria-hidden="true">
+          <source src="/video/hero-4k.mp4" type="video/mp4" media="(min-width: 2000px)" />
           <source src="/video/hero-720.mp4" type="video/mp4" media="(max-width: 767px)" />
           <source src="/video/hero-1080.mp4" type="video/mp4" />
         </motion.video>
