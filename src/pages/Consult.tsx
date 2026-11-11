@@ -30,7 +30,7 @@ export default function Consult() {
         <div className="page-fade absolute inset-0" />
         <div className="relative mx-auto max-w-7xl px-4 sm:px-6">
           <Reveal className="max-w-2xl">
-            <p className="eyebrow-line text-lg font-semibold text-brand-text md:text-xl [&::after]:hidden">{t('الاستشارات العقارية', 'Real estate advice')}</p>
+            <p className="eyebrow-line text-2xl font-bold text-brand-text [&::after]:hidden">{t('الاستشارات العقارية', 'Real estate advice')}</p>
             <h1 className="mt-4 text-4xl font-semibold leading-tight md:text-6xl">{t('متردد في قرارك؟ اسأل مستشاراً مرخّصاً', 'Unsure about a decision? Ask a licensed advisor')}</h1>
             <ul className="mt-6 space-y-2.5">
               {feats.map(({ i: I, ar, en }) => <li key={en} className="flex items-center gap-2.5 font-medium"><I className="size-5 shrink-0 text-brand-text" />{t(ar, en)}</li>)}

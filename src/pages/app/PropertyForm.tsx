@@ -201,7 +201,7 @@ export default function PropertyForm() {
   return (
     <div className="mx-auto max-w-6xl">
       <header className="mb-6">
-        <p className="text-base font-semibold uppercase tracking-[0.18em] text-brand-text rtl:tracking-normal">{editing ? t('تعديل إعلان', 'Edit listing') : t('إعلان جديد', 'New listing')}</p>
+        <p className="text-xl font-bold uppercase tracking-[0.18em] text-brand-text rtl:tracking-normal">{editing ? t('تعديل إعلان', 'Edit listing') : t('إعلان جديد', 'New listing')}</p>
         <h1 className="mt-2 text-3xl font-bold tracking-tight md:text-5xl">{editing ? t('تعديل العقار', 'Edit property') : t('أضف عقارك', 'List your property')}</h1>
       </header>
 

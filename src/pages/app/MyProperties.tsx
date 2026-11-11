@@ -68,7 +68,7 @@ export default function MyProperties() {
     <div className="mx-auto max-w-6xl space-y-6">
       <header className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div>
-          <p className="text-base font-semibold uppercase tracking-[0.18em] text-brand-text rtl:tracking-normal">{t('إعلاناتي', 'My listings')}</p>
+          <p className="text-xl font-bold uppercase tracking-[0.18em] text-brand-text rtl:tracking-normal">{t('إعلاناتي', 'My listings')}</p>
           <h1 className="mt-2 text-3xl font-bold tracking-tight md:text-5xl">{t('عقاراتي', 'My properties')}</h1>
         </div>
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">

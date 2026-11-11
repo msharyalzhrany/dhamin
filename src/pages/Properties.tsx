@@ -105,7 +105,7 @@ export default function Properties() {
         <img src="/img/bg-jeddah.jpg" alt="" className="kenburns absolute inset-0 size-full object-cover" />
         <div className="page-fade absolute inset-0" />
         <div className="relative mx-auto max-w-7xl px-4 sm:px-6">
-          <span className="eyebrow-line text-lg font-semibold text-brand-text md:text-xl [&::after]:hidden">{t('تصفّح', 'Explore')}</span>
+          <span className="eyebrow-line text-2xl font-bold text-brand-text [&::after]:hidden">{t('تصفّح', 'Explore')}</span>
           <h1 className="mt-4 text-4xl font-semibold leading-tight md:text-6xl">{t('تصفّح عقارات جدة', 'Browse Jeddah properties')}</h1>
           <p className="mt-3 flex items-center gap-2 text-base text-muted">
             <span className="num rounded-sm bg-brand px-3 py-0.5 text-sm font-bold text-on-brand" aria-live="polite">{data ? num(total) : '…'}</span>

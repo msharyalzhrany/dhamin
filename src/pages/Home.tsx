@@ -123,7 +123,7 @@ function Intro() {
       
       <div className="relative mx-auto grid max-w-7xl items-center gap-14 lg:grid-cols-[1.05fr_1fr] lg:gap-20">
         <Reveal>
-          <p className="mb-5 eyebrow-line text-lg font-semibold text-brand-text md:text-xl [&::after]:hidden">{t('عن ضامن', 'About Dhamin')}</p>
+          <p className="mb-5 eyebrow-line text-2xl font-bold text-brand-text [&::after]:hidden">{t('عن ضامن', 'About Dhamin')}</p>
           <h2 className="text-3xl font-semibold leading-tight md:text-5xl">{t('وساطة عقارية مبنية على الشفافية والنزاهة', 'Real-estate brokerage built on transparency and integrity')}</h2>
           <p className="mt-6 max-w-xl text-lg leading-relaxed text-muted">{t('ضامن منصة في جدة تجمع البائع والمشتري والمؤجّر والمستأجر في مكان واحد، بصفقة واضحة الخطوات من أول رسالة حتى المفتاح.', 'Dhamin is a Jeddah platform bringing buyers, sellers, landlords and tenants together, with a clear deal path from first message to the key.')}</p>
           <ul className="mt-8 border-t border-line">

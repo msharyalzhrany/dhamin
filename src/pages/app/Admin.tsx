@@ -69,7 +69,7 @@ export default function Admin() {
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <header>
-        <p className="text-base font-semibold uppercase tracking-[0.18em] text-brand-text rtl:tracking-normal">{t('للمشرفين فقط', 'Admins only')}</p>
+        <p className="text-xl font-bold uppercase tracking-[0.18em] text-brand-text rtl:tracking-normal">{t('للمشرفين فقط', 'Admins only')}</p>
         <h1 className="mt-2 text-3xl font-bold tracking-tight md:text-5xl">{t('لوحة الأدمن', 'Admin')}</h1>
       </header>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-6">

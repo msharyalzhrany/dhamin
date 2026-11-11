@@ -28,7 +28,7 @@ export default function Messages() {
   return (
     <div className="mx-auto max-w-6xl">
       <div className="mb-4 hidden sm:block">
-        <span className="text-base font-semibold uppercase tracking-[0.18em] text-brand-text rtl:tracking-normal">{t('التواصل', 'Inbox')}</span>
+        <span className="text-xl font-bold uppercase tracking-[0.18em] text-brand-text rtl:tracking-normal">{t('التواصل', 'Inbox')}</span>
         <h1 className="mt-1 text-3xl font-bold tracking-tight md:text-4xl">{t('الرسائل', 'Messages')}</h1>
       </div>
       <div className="flex h-[calc(100dvh-12rem)] min-h-[26rem] sm:h-[calc(100dvh-16rem)] overflow-hidden rounded-3xl border border-line bg-surface shadow-card">
