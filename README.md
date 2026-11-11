@@ -41,13 +41,12 @@ PROJECT 379/
 └─ .env           ← الإعدادات السرية
 ```
 
-## النشر على Railway (مختصر)
+## النشر المجاني (Render + Turso)
 1. ارفع المشروع على GitHub (الـ `.gitignore` يمنع رفع `.env` و`data`).
-2. Railway → New Project → Deploy from GitHub.
-3. أضف **Volume** مركّب على `/data`.
-4. Variables: `BETTER_AUTH_SECRET` (نص عشوائي ≥32)، `BETTER_AUTH_URL=https://اسم-موقعك`، `DATABASE_URL=file:/data/dhamin.db`، `UPLOAD_DIR=/data/uploads`، `PRIVATE_UPLOAD_DIR=/data/private-docs`، `ADMIN_EMAILS=بريد المشرف`، (اختياري) `GEMINI_API_KEY`.
-5. Build: `npm install && npm run build` — Start: `npm start`.
-6. Settings → Networking → Generate Domain، أو Custom Domain (يعطيك CNAME وTXT تضيفهما عند مزوّد الدومين) ثم غيّر `BETTER_AUTH_URL` لدومينك.
+2. **Turso** (قاعدة مجانية بلا بطاقة): أنشئ قاعدة، ثم انسخ رابطها `libsql://...` وأنشئ لها توكن.
+3. من جهازك انقل البيانات المحلية: ضع `TARGET_DATABASE_URL` و`TARGET_DATABASE_AUTH_TOKEN` ثم شغّل `npm run db:migrate-remote`.
+4. **Render**: New + > Blueprint، اختر المستودع (يقرأ `render.yaml`)، ثم الصق `DATABASE_URL` و`DATABASE_AUTH_TOKEN` و`ADMIN_EMAILS`. المفتاح السري يولّده Render.
+5. الخطة المجانية تنام بعد 15 دقيقة بدون زيارات (أول فتح بعدها يتأخر نحو دقيقة)، والقرص مؤقت: الصور التي يرفعها المستخدمون تُحذف عند إعادة التشغيل.
 
 ## صور العروض (جدة)
 ضع صورك الحقيقية في `public/img/listings/<الحي أو نوع العقار>/` ثم `npm run db:seed -- --reset` (التفاصيل في `public/img/listings/README.md`).

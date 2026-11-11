@@ -1,0 +1,28 @@
+# نشر مجاني على Render (يقرأ المشروع من GitHub). قاعدة البيانات على Turso (مجانية) عبر DATABASE_URL.
+# الأسرار لا تُكتب هنا: BETTER_AUTH_SECRET يولّده Render، وباقي القيم تُلصق في لوحة Render.
+services:
+  - type: web
+    name: dhamin
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: npm install --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: BETTER_AUTH_SECRET
+        generateValue: true
+      - key: DATABASE_URL # مثال: libsql://اسم-قاعدتك.turso.io
+        sync: false
+      - key: DATABASE_AUTH_TOKEN
+        sync: false
+      - key: ADMIN_EMAILS
+        sync: false
+      # القرص في الخطة المجانية مؤقت: الصور المرفوعة تُحذف عند إعادة التشغيل (صور المشروع الثابتة لا تتأثر)
+      - key: UPLOAD_DIR
+        value: /tmp/uploads
+      - key: PRIVATE_UPLOAD_DIR
+        value: /tmp/private-docs

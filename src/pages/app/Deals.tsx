@@ -46,7 +46,7 @@ export default function Deals() {
     <div className="mx-auto max-w-6xl space-y-8">
       <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
         <div>
-          <span className="text-base font-semibold uppercase tracking-[0.18em] text-brand-text rtl:tracking-normal">{t('الصفقات المحمية', 'Protected deals')}</span>
+          <span className="text-xl font-bold uppercase tracking-[0.18em] text-brand-text rtl:tracking-normal">{t('الصفقات المحمية', 'Protected deals')}</span>
           <h1 className="mt-2 text-3xl font-bold tracking-tight md:text-5xl">{t('صفقاتي', 'My deals')}</h1>
           <p className="mt-2 max-w-xl text-muted">
             {pending > 0 ? t(`لديك ${num(pending)} خطوة بانتظارك.`, `You have ${num(pending)} step${pending > 1 ? 's' : ''} waiting for you.`) : t('كل صفقة لها عقد موثّق وخطوات واضحة من الاتفاق حتى الاستلام.', 'Every deal has a documented contract and clear steps from agreement to receipt.')}

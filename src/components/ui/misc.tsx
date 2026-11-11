@@ -89,7 +89,7 @@ export function Chip({ active, onClick, children, className }: { active?: boolea
 export function SectionHead({ eyebrow, title, text, className, align = 'start' }: { eyebrow?: string; title: ReactNode; text?: string; className?: string; align?: 'start' | 'center' }) {
   return (
     <div className={cn('flex max-w-2xl flex-col gap-3', align === 'center' && 'mx-auto items-center text-center', className)}>
-      {eyebrow && <span className={cn('eyebrow-line text-lg font-semibold text-brand-text md:text-xl', align !== 'center' && '[&::after]:hidden')}>{eyebrow}</span>}
+      {eyebrow && <span className={cn('eyebrow-line text-2xl font-bold text-brand-text', align !== 'center' && '[&::after]:hidden')}>{eyebrow}</span>}
       <h2 className="text-3xl font-semibold leading-tight md:text-5xl">{title}</h2>
       {text && <p className="text-base leading-relaxed text-muted md:text-lg">{text}</p>}
     </div>

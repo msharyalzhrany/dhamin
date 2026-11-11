@@ -61,7 +61,7 @@ export default function Invest() {
         <div className="page-fade absolute inset-0 -z-10" />
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
           <Reveal className="max-w-3xl space-y-5">
-            <span className="eyebrow-line text-lg font-semibold text-brand-text md:text-xl [&::after]:hidden">{t('الاستثمار العقاري', 'Real-estate investing')}</span>
+            <span className="eyebrow-line text-2xl font-bold text-brand-text [&::after]:hidden">{t('الاستثمار العقاري', 'Real-estate investing')}</span>
             <h1 className="text-4xl font-semibold leading-tight md:text-6xl">{t('استثمر في عقارات جدة بحصص صغيرة', 'Invest in Jeddah property with small tickets')}</h1>
             <p className="text-lg leading-relaxed text-muted">{t('اختر فرصة، جرّب المبلغ في المحاكي، ثم ابدأ صفقة موثّقة بعقد مختوم وتوقيع إلكتروني.', 'Pick an opportunity, test your amount in the simulator, then start a deal backed by a sealed contract and e-signature.')}</p>
             <p className="inline-flex items-center gap-2 rounded-sm border border-line bg-surface/80 px-4 py-2 text-sm font-medium backdrop-blur"><Info className="size-4 shrink-0 text-brand-text" />{t('محاكاة استثمارية — لا تُباع أسهم حقيقية', 'Simulation only — no real shares are sold')}</p>
@@ -75,7 +75,7 @@ export default function Invest() {
 
       <section id="opportunities" className="mx-auto max-w-7xl scroll-mt-24 px-4 py-14 sm:px-6 md:py-20">
         <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-          <div><span className="text-xs font-semibold uppercase tracking-[0.18em] text-brand-text">{t('الفرص المتاحة', 'Open opportunities')}</span>
+          <div><span className="eyebrow-line text-2xl font-bold text-brand-text [&::after]:hidden">{t('الفرص المتاحة', 'Open opportunities')}</span>
             <h2 className="mt-2 text-3xl font-bold tracking-tight md:text-4xl">{t('فرص استثمارية نشطة', 'Active investment opportunities')}</h2></div>
         </div>
         <div className="mb-8 flex flex-wrap items-end gap-4 rounded-3xl border border-line bg-surface p-4 shadow-card">
@@ -103,7 +103,7 @@ export default function Invest() {
       <section id="simulator" className="scroll-mt-24 bg-surface-2/60 py-14 md:py-20">
         <div className="mx-auto max-w-7xl space-y-8 px-4 sm:px-6">
           <Reveal className="max-w-2xl space-y-3">
-            <span className="text-xs font-semibold uppercase tracking-[0.18em] text-brand-text">{t('المحاكي', 'Simulator')}</span>
+            <span className="eyebrow-line text-2xl font-bold text-brand-text [&::after]:hidden">{t('المحاكي', 'Simulator')}</span>
             <h2 className="text-3xl font-bold tracking-tight md:text-4xl">{t('احسب عائدك قبل أن تقرر', 'Estimate your return before you decide')}</h2>
           </Reveal>
           {!items ? <Skeleton className="h-96 rounded-3xl" /> : simItems.length ? <InvestSimulator items={simItems} selectedId={selected} onSelect={pick} /> : <EmptyState icon={<Calculator className="size-6" />} title={t('لا توجد فرص للمحاكاة حالياً', 'No opportunities to simulate yet')} />}

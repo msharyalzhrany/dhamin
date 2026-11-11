@@ -9,7 +9,8 @@ if (!secret || secret === 'change-me' || secret.length < 32) {
   process.exit(1);
 }
 
-const baseURL = process.env.BETTER_AUTH_URL ?? 'http://localhost:3000';
+// على Render يوفّر RENDER_EXTERNAL_URL عنوان الموقع تلقائياً
+const baseURL = process.env.BETTER_AUTH_URL ?? process.env.RENDER_EXTERNAL_URL ?? 'http://localhost:3000';
 
 // العناوين المسموح لها بإرسال طلبات (حماية CSRF) — نصدّرها ليستخدمها server.js أيضاً
 export const trustedOrigins = [

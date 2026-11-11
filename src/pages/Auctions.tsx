@@ -32,7 +32,7 @@ export default function Auctions() {
         <div className="page-fade absolute inset-0" />
         <div className="relative mx-auto max-w-7xl px-4 sm:px-6">
           <Reveal className="max-w-2xl">
-            <p className="eyebrow-line text-lg font-semibold text-brand-text md:text-xl [&::after]:hidden">{t('مزادات ضامن', 'Dhamin Auctions')}</p>
+            <p className="eyebrow-line text-2xl font-bold text-brand-text [&::after]:hidden">{t('مزادات ضامن', 'Dhamin Auctions')}</p>
             <h1 className="mt-4 text-4xl font-semibold leading-tight md:text-6xl">{t('زايد على عقارك القادم بشفافية كاملة', 'Bid on your next property, fully in the open')}</h1>
             <ul className="mt-6 space-y-2.5">
               {feats.map(({ i: I, ar, en }) => <li key={en} className="flex items-center gap-2.5 font-medium"><I className="size-5 shrink-0 text-brand-text" />{t(ar, en)}</li>)}

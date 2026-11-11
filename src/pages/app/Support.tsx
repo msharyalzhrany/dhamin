@@ -82,7 +82,7 @@ export default function Support() {
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <header>
-        <p className="text-base font-semibold uppercase tracking-[0.18em] text-brand-text rtl:tracking-normal">{t('نحن هنا لمساعدتك', "We're here to help")}</p>
+        <p className="text-xl font-bold uppercase tracking-[0.18em] text-brand-text rtl:tracking-normal">{t('نحن هنا لمساعدتك', "We're here to help")}</p>
         <h1 className="mt-2 text-3xl font-bold tracking-tight md:text-5xl">{t('الدعم', 'Support')}</h1>
       </header>
 

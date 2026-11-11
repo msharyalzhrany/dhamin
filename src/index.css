@@ -166,7 +166,7 @@ button { cursor: pointer; font: inherit; }
 h1, h2, h3 { font-family: var(--font-display); font-weight: 600; letter-spacing: 0; }
 h1, h2 { text-wrap: balance; }
 .eyebrow-line { display: inline-flex; align-items: center; gap: .75rem; }
-.eyebrow-line::before, .eyebrow-line::after { content: ''; flex: none; width: 3rem; height: 3px; border-radius: 3px; background: var(--accent-fill); }
+.eyebrow-line::before, .eyebrow-line::after { content: ''; flex: none; width: 4rem; height: 4px; border-radius: 3px; background: var(--accent-fill); }
 .dark .eyebrow-line::before, .dark .eyebrow-line::after { background: var(--accent); }
 .gold-text { background: linear-gradient(120deg, var(--brand), var(--accent)); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .gold-border { border: 1px solid color-mix(in srgb, var(--brand) 55%, transparent); }

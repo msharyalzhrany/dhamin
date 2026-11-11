@@ -35,7 +35,7 @@ export default function Favorites() {
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <header>
-        <p className="text-base font-semibold uppercase tracking-[0.18em] text-brand-text rtl:tracking-normal">{t('محفوظاتي', 'Saved')}</p>
+        <p className="text-xl font-bold uppercase tracking-[0.18em] text-brand-text rtl:tracking-normal">{t('محفوظاتي', 'Saved')}</p>
         <h1 className="mt-2 text-3xl font-bold tracking-tight md:text-5xl">{t('المفضلة', 'Favorites')} {data && <span className="num text-muted">({num(items.length)})</span>}</h1>
       </header>
       {loading && !data && <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-[26rem] rounded-3xl" />)}</div>}
