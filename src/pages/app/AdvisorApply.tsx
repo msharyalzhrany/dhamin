@@ -8,6 +8,7 @@ import { Field, Input, Textarea } from '@/components/ui/field';
 import { Chip, Spinner } from '@/components/ui/misc';
 import { api, errText } from '@/lib/api';
 import { useApi } from '@/lib/useApi';
+import { riyadhDay } from '@/lib/utils';
 import { useAuth } from '@/providers/auth';
 import { usePrefs } from '@/providers/prefs';
 import { useToast } from '@/providers/toast';
@@ -101,7 +102,7 @@ export default function AdvisorApply() {
         <Field label={t('نبذة عنك', 'About you')} hint={t('تظهر للعملاء في الدليل. 30 حرفاً على الأقل.', 'Shown to clients in the directory. At least 30 characters.')}>{(id) => <Textarea id={id} value={f.bio} onChange={set('bio')} required minLength={30} maxLength={500} rows={4} />}</Field>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label={t('رقم رخصة فال', 'FAL license number')} hint={t('يظهر للعملاء في الدليل ليتحققوا منه.', 'Shown in the directory so clients can check it.')}>{(id) => <Input id={id} inputMode="numeric" pattern="\d{5,15}" value={f.licenseNumber} onChange={set('licenseNumber')} required dir="ltr" />}</Field>
-          <Field label={t('تاريخ انتهاء الرخصة', 'License expiry date')}>{(id) => <Input id={id} type="date" value={f.licenseExpiry} onChange={set('licenseExpiry')} required dir="ltr" />}</Field>
+          <Field label={t('تاريخ انتهاء الرخصة', 'License expiry date')}>{(id) => <Input id={id} type="date" min={riyadhDay(1)} value={f.licenseExpiry} onChange={set('licenseExpiry')} required dir="ltr" />}</Field>
         </div>
         <Field label={t('رقم السجل التجاري', 'Commercial registration number')} hint={t('للمنشآت فقط، 10 أرقام.', 'Establishments only, 10 digits.')}>{(id) => <Input id={id} inputMode="numeric" pattern="\d{10}" value={f.commercialRegister} onChange={set('commercialRegister')} dir="ltr" />}</Field>
         <div className="grid gap-4 sm:grid-cols-2">

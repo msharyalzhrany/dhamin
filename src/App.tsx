@@ -15,6 +15,7 @@ const AuctionDetail = lazy(() => import('@/pages/AuctionDetail'));
 const Brand = lazy(() => import('@/pages/Brand'));
 const Privacy = lazy(() => import('@/pages/Legal').then((m) => ({ default: m.Privacy })));
 const Disclaimer = lazy(() => import('@/pages/Legal').then((m) => ({ default: m.Disclaimer })));
+const Terms = lazy(() => import('@/pages/Legal').then((m) => ({ default: m.Terms })));
 const NotFound = lazy(() => import('@/pages/NotFound'));
 const Login = lazy(() => import('@/pages/Auth').then((m) => ({ default: m.Login })));
 const Signup = lazy(() => import('@/pages/Auth').then((m) => ({ default: m.Signup })));
@@ -26,6 +27,8 @@ const Messages = lazy(() => import('@/pages/app/Messages'));
 const Deals = lazy(() => import('@/pages/app/Deals'));
 const DealRoom = lazy(() => import('@/pages/app/DealRoom'));
 const Favorites = lazy(() => import('@/pages/app/Favorites'));
+const Alerts = lazy(() => import('@/pages/app/Alerts'));
+const Verify = lazy(() => import('@/pages/Verify'));
 const Profile = lazy(() => import('@/pages/app/Profile'));
 const Admin = lazy(() => import('@/pages/app/Admin'));
 const MyAuctions = lazy(() => import('@/pages/app/MyAuctions'));
@@ -50,7 +53,9 @@ export default function App() {
             <Route path="auctions/:id" element={<AuctionDetail />} />
             <Route path="consult" element={<Consult />} />
             <Route path="brand" element={<Brand />} />
+            <Route path="verify/:number" element={<Verify />} />
             <Route path="privacy" element={<Privacy />} />
+            <Route path="terms" element={<Terms />} />
             <Route path="disclaimer" element={<Disclaimer />} />
           </Route>
           <Route path="login" element={<Login />} />
@@ -67,6 +72,7 @@ export default function App() {
             <Route path="deals" element={<Deals />} />
             <Route path="deals/:id" element={<DealRoom />} />
             <Route path="favorites" element={<Favorites />} />
+            <Route path="alerts" element={<Alerts />} />
             <Route path="profile" element={<Profile />} />
             <Route path="auctions" element={<MyAuctions />} />
             <Route path="consult" element={<Consultations />} />

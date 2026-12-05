@@ -16,6 +16,7 @@ export type Property = {
   status: 'active' | 'reserved' | 'closed' | 'archived'; createdAt: string; updatedAt: string;
   cover: string | null; mediaCount: number; isFavorite?: boolean; viewsCount?: number;
   investment?: Investment;
+  outcome?: 'sold' | 'rented';
   media?: string[];
   owner?: { id: string; firstName: string; avatarUrl: string | null; ratingAvg: number | null; ratingCount: number; memberSince: string; verified: { phone: boolean; address: boolean } };
 };
@@ -27,6 +28,7 @@ export type Me = {
   limits: { activeListings: number; activeDeals: number };
   usage: { activeListings: number; activeDeals: number };
   isAdmin: boolean;
+  realCalls: boolean;
   advisorStatus: 'pending' | 'approved' | 'rejected' | null;
   consultRequests: number;
 };

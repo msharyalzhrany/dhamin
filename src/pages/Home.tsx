@@ -272,8 +272,9 @@ function InvestTeaser() {
               <Link to={`/properties/${p.id}`} className="lift block rounded-2xl border border-line bg-surface p-6 shadow-card">
                 <Badge>{t('فرصة استثمارية', 'Investment')}</Badge>
                 <h3 className="mt-3 line-clamp-2 min-h-[3.2rem] text-lg font-bold"><ListingTitle p={p} /></h3>
-                <div className="mt-4 flex items-baseline justify-between"><span className="text-xs text-muted">{t('المبلغ المجموع', 'Raised')}</span><span className="num font-bold">{money(p.investment.raisedAmount)}</span></div>
+                <div className="mt-4 flex items-baseline justify-between"><span className="text-xs text-muted">{t('المبلغ المحصّل', 'Amount raised')}</span><span className="num font-bold">{money(p.investment.raisedAmount)}</span></div>
                 <Progress value={p.investment.progressPct} className="mt-2" />
+                <p className="mt-1.5 flex justify-between text-xs text-muted"><span>{t('نسبة التغطية', 'Coverage')} <span className="num font-bold text-ink">{num(p.investment.progressPct)}%</span></span><span>{t('المستهدف', 'Target')} <span className="num">{money(p.investment.targetAmount)}</span></span></p>
                 <div className="mt-5 grid grid-cols-2 gap-3 text-sm"><div><p className="text-xs text-muted">{t('عائد متوقع', 'Return')}</p><p className="num font-bold text-brand-text">{num(p.investment.expectedReturnPct)}%</p></div><div><p className="text-xs text-muted">{t('المدة', 'Term')}</p><p className="num font-bold">{num(p.investment.durationMonths)} {t('شهر', 'mo')}</p></div></div>
               </Link>
             </Reveal>
@@ -344,7 +345,7 @@ function PromoTicker({ variant = TICKER_VARIANT }: { variant?: number }) {
     <div className={cn('pointer-events-none absolute inset-y-0 left-0 z-10 w-14 bg-gradient-to-r to-transparent', from)} />
     <div className={cn('pointer-events-none absolute inset-y-0 right-0 z-10 w-14 bg-gradient-to-l to-transparent', from)} />
   </>);
-  const label = t('عروض ضامن', 'Dhamin offers');
+  const label = t('عروض توضيحية', 'Sample offers');
 
   // 1) شريط أخضر ممتلئ بعرض الصفحة
   if (variant === 1) return (

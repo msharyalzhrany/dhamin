@@ -1,6 +1,6 @@
 // بيانات تجريبية لجدة:  npm run db:seed          (آمن للتكرار: لا يكرر إن كانت موجودة)
 //                        npm run db:seed -- --reset   (يحذف بيانات الحسابات التجريبية ويعيد إنشاءها)
-// الحسابات التجريبية كلها بالنطاق demo.dhamin.test وكلمة المرور Demo@12345
+// الحسابات التجريبية كلها بالنطاق demo.dhamin.test، وكلمة مرورها من DEMO_PASSWORD في .env (وإلا تُولَّد وتُطبع)
 import { fileURLToPath } from 'node:url';
 import { eq, like, or, inArray } from 'drizzle-orm';
 
@@ -14,7 +14,8 @@ const {
 const D = await import('../server/lib/dealLogic.js');
 
 const DOMAIN = 'demo.dhamin.test';
-const PASSWORD = 'Demo@12345';
+const PASSWORD = process.env.DEMO_PASSWORD || randomBytes(9).toString('base64url');
+console.log(`كلمة مرور الحسابات التجريبية: ${PASSWORD}`);
 const RESET = process.argv.includes('--reset');
 
 // ---------------- حذف البيانات التجريبية القديمة ----------------
@@ -285,4 +286,4 @@ console.log('🤝 4 صفقات: تفاوض، بانتظار التوقيع، ب�
 console.log('\n✅ تمت تعبئة البيانات التجريبية. حسابات الدخول (كلمة المرور: ' + PASSWORD + '):\n');
 for (const p of PEOPLE) console.log(`   ${p.name.padEnd(16)} ${p.key}@${DOMAIN}`);
 console.log('\n   خالد: صاحب عقارات + طرف في 3 صفقات  |  عبدالله: ينتظر توقيعه  |  نورة: بانتظار تحويل فهد\n');
-process.exit(0);
+await import('./apply-real-photos.js'); // صور العقارات الحقيقية، وهو ينهي العملية

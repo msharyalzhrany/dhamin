@@ -14,7 +14,7 @@ import type { Property } from '@/lib/types';
 
 export function ActionCard({ p, onFavorite }: { p: Property; onFavorite: () => void }) {
   const { t, lang, money, num } = usePrefs();
-  const { user } = useAuth();
+  const { user, me } = useAuth();
   const guard = useLoginGuard();
   const nav = useNavigate();
   const toast = useToast();
@@ -49,8 +49,9 @@ export function ActionCard({ p, onFavorite }: { p: Property; onFavorite: () => v
       {inv && (
         <div className="mt-5 space-y-4">
           <div className="space-y-1.5">
-            <div className="flex items-baseline justify-between text-sm"><span className="text-muted">{t('المبلغ المجموع', 'Raised')} <span className="num font-semibold text-ink">{money(inv.raisedAmount)}</span></span><span className="num font-bold">{inv.progressPct}%</span></div>
+            <div className="flex items-baseline justify-between text-sm"><span className="text-muted">{t('المبلغ المحصّل', 'Amount raised')} <span className="num font-semibold text-ink">{money(inv.raisedAmount)}</span></span><span className="num font-bold">{inv.progressPct}%</span></div>
             <Progress value={inv.progressPct} />
+            <p className="flex justify-between text-xs text-muted"><span>{t('نسبة التغطية', 'Coverage')}</span><span>{t('قيمة العقار', 'Property value')} <span className="num font-semibold text-ink">{money(p.price)}</span></span></p>
           </div>
           <dl className="grid grid-cols-3 gap-2 text-center">
             {[{ i: Wallet, v: money(inv.minInvestment), l: t('الحد الأدنى', 'Minimum') }, { i: Timer, v: `${num(inv.durationMonths)} ${t('شهر', 'mo')}`, l: t('المدة', 'Term') }, { i: TrendingUp, v: `${num(inv.expectedReturnPct)}%`, l: t('عائد متوقع', 'Return') }].map((x) => (
@@ -73,7 +74,9 @@ export function ActionCard({ p, onFavorite }: { p: Property; onFavorite: () => v
       )}
 
       <div className="mt-6 space-y-2.5">
-        {mine ? (
+        {me?.isAdmin ? (
+          <LinkButton to="/app/admin" size="lg" variant="outline" className="w-full">{t('حساب إدارة: افتح لوحة الأدمن', 'Admin account: open the dashboard')}</LinkButton>
+        ) : mine ? (
           <LinkButton to={`/app/properties/${p.id}/edit`} size="lg" className="w-full"><Pencil className="size-4" />{t('تعديل الإعلان', 'Edit listing')}</LinkButton>
         ) : open ? (
           <>

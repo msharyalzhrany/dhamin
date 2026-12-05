@@ -22,7 +22,7 @@ const ADVISOR_ONLINE_MS = 60000;  // المستشار "متصل" في الدلي
 const REQUEST_TTL_MS = 24 * 3600 * 1000;
 export const SPECIALTIES = ['residential', 'commercial', 'investment', 'land', 'rental'];
 
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => new Date(Date.now() + 3 * 3_600_000).toISOString().slice(0, 10); // تاريخ اليوم بتوقيت الرياض
 const round1 = (n) => (n == null ? 0 : Math.round(Number(n) * 10) / 10);
 
 // تقييمات الجلسات لقائمة مستخدمين → Map(userId → {ratingAvg, ratingCount})

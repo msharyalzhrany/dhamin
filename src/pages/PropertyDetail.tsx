@@ -9,6 +9,7 @@ import {
 import { api, errText } from '@/lib/api';
 import { Gallery } from '@/components/browse/Gallery';
 import { ActionCard } from '@/components/browse/ActionCard';
+import { ReportButton } from '@/components/ReportButton';
 import { useToggleFavorite } from '@/components/browse/hooks';
 import { PropertyCard } from '@/components/PropertyCard';
 import { Avatar } from '@/components/Avatar';
@@ -51,12 +52,14 @@ export default function PropertyDetail() {
 }
 
 function Detail({ p, onFav }: { p: Property; onFav: () => void }) {
+  const { user } = useAuth();
   const { t, lang, num, money, date, L } = usePrefs();
   const meta = useMeta();
   const district = nameOf(meta.districts, p.district, lang);
   const images = p.media?.length ? p.media : p.cover ? [p.cover] : [];
   const o = p.owner;
   const closed = p.status === 'reserved' || p.status === 'closed';
+  const done = p.outcome === 'sold' ? t('مباع', 'Sold') : p.outcome === 'rented' ? t('مؤجر', 'Rented') : null;
 
   const facts = [
     { i: BedDouble, l: t('غرف النوم', 'Bedrooms'), v: p.bedrooms != null ? num(p.bedrooms) : '—' },
@@ -84,14 +87,14 @@ function Detail({ p, onFav }: { p: Property; onFav: () => void }) {
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_24rem]">
         <div className="min-w-0 space-y-8">
           <Gallery images={images} title={p.title}
-            overlay={closed ? <div className="absolute inset-x-0 top-0 flex items-center gap-2 bg-deep/85 px-4 py-3 text-sm font-semibold text-white backdrop-blur"><Check className="size-4 text-accent" />{p.status === 'reserved' ? t('محجوز — هذا العقار عليه صفقة جارية', 'Reserved — a deal is in progress') : t('مغلق — لم يعد متاحاً', 'Closed — no longer available')}</div> : null} />
+            overlay={closed ? <div className="absolute inset-x-0 top-0 flex items-center gap-2 bg-deep/85 px-4 py-3 text-sm font-semibold text-white backdrop-blur"><Check className="size-4 text-accent" />{p.status === 'reserved' ? t('محجوز — هذا العقار عليه صفقة جارية', 'Reserved — a deal is in progress') : done ?? t('مغلق — لم يعد متاحاً', 'Closed — no longer available')}</div> : null} />
 
           <header className="space-y-3">
             <div className="flex flex-wrap items-center gap-2">
               <Badge tone="solid">{L(meta.listingTypes.find((x) => x.id === p.listingType))}</Badge>
               <Badge>{nameOf(meta.propertyTypes, p.propertyType, lang)}</Badge>
               <Badge tone="outline">{nameOf(meta.usages, p.usage, lang)}</Badge>
-              {closed && <Badge tone="dark">{p.status === 'reserved' ? t('محجوز', 'Reserved') : t('مغلق', 'Closed')}</Badge>}
+              {closed && <Badge tone="dark">{p.status === 'reserved' ? t('محجوز', 'Reserved') : done ?? t('مغلق', 'Closed')}</Badge>}
             </div>
             <h1 className="text-3xl font-bold leading-tight tracking-tight md:text-4xl"><ListingTitle p={p} /></h1>
             <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-muted">
@@ -171,7 +174,7 @@ function Detail({ p, onFav }: { p: Property; onFav: () => void }) {
           </section>
         </div>
 
-        <aside className="lg:sticky lg:top-24 lg:self-start"><ActionCard p={p} onFavorite={onFav} /></aside>
+        <aside className="space-y-3 lg:sticky lg:top-24 lg:self-start"><ActionCard p={p} onFavorite={onFav} />{p.owner?.id !== user?.id && <ReportButton propertyId={p.id} />}</aside>
       </div>
 
       <Similar p={p} />

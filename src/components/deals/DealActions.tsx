@@ -12,9 +12,9 @@ import { useToast } from '@/providers/toast';
 import { useAuth } from '@/providers/auth';
 import { cn } from '@/lib/utils';
 import { TEMPLATE } from './contractText';
+import { ConfirmCall } from './ConfirmCall';
+import { canReport, NonReceipt } from './NonReceipt';
 import type { DealDetail } from './types';
-
-export const SIG_FONT = "'Brush Script MT', 'Segoe Script', 'Snell Roundhand', 'Lucida Handwriting', cursive";
 
 /** يشغّل طلباً مع حالة تحميل وخطأ مترجم */
 function useAction(done: () => void) {
@@ -85,11 +85,11 @@ export function SignModal({ deal, open, onClose, onDone }: { deal: DealDetail; o
           {(id) => <Input id={id} value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" dir="auto" placeholder={accountName} />}
         </Field>
 
-        {/* معاينة التوقيع بخط يدوي */}
+        {/* معاينة التوقيع */}
         <div aria-live="polite">
           <p className="mb-1.5 text-sm font-medium">{t('معاينة توقيعك', 'Your signature preview')}</p>
           <div className={cn('flex min-h-24 items-center justify-center rounded-2xl border-2 border-dashed px-4 py-4 transition-colors', match ? 'border-brand bg-brand-soft' : 'border-line bg-surface-2')}>
-            {name.trim() ? <motion.span key={name.length} initial={{ opacity: 0.4 }} animate={{ opacity: 1 }} className="break-words text-center text-4xl leading-tight" style={{ fontFamily: SIG_FONT, fontStyle: 'italic' }} dir="auto">{name}</motion.span>
+            {name.trim() ? <motion.span key={name.length} initial={{ opacity: 0.4 }} animate={{ opacity: 1 }} className="break-words text-center text-2xl font-bold leading-relaxed" dir="auto">{name}</motion.span>
               : <span className="flex items-center gap-2 text-sm text-muted"><PenLine className="size-4" />{t('سيظهر توقيعك هنا', 'Your signature will appear here')}</span>}
           </div>
         </div>
@@ -103,27 +103,6 @@ export function SignModal({ deal, open, onClose, onDone }: { deal: DealDetail; o
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <Button variant="ghost" onClick={onClose}>{t('إلغاء', 'Cancel')}</Button>
           <Button onClick={submit} disabled={!match || !agree} loading={busy === 'sign'}><FileSignature className="size-4" />{t('وقّع العقد', 'Sign contract')}</Button>
-        </div>
-      </div>
-    </Modal>
-  );
-}
-
-// ---------------------------------------------------------------
-// نافذة تأكيد عامة (التحويل / الاستلام)
-// ---------------------------------------------------------------
-function ConfirmModal({ open, onClose, title, body, confirm, onConfirm, busy, err, dealId }: {
-  open: boolean; onClose: () => void; title: string; body: ReactNode; confirm: string; onConfirm: () => void; busy: boolean; err: { code: string; text: string } | null; dealId: string;
-}) {
-  const { t } = usePrefs();
-  return (
-    <Modal open={open} onClose={onClose} title={title}>
-      <div className="space-y-5">
-        <div className="text-sm leading-relaxed text-muted">{body}</div>
-        <ErrorNote err={err} dealId={dealId} />
-        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <Button variant="ghost" onClick={onClose}>{t('رجوع', 'Go back')}</Button>
-          <Button onClick={onConfirm} loading={busy}><CheckCircle2 className="size-4" />{confirm}</Button>
         </div>
       </div>
     </Modal>
@@ -269,16 +248,20 @@ export function NextActionCard({ deal, onChanged }: { deal: DealDetail; onChange
     case 'confirm_receipt':
       icon = <PackageCheck className="size-6" />;
       title = t(`${first} أكّد التحويل. هل وصلك المبلغ؟`, `${first} confirmed the transfer. Did the money arrive?`);
-      text = t(`تحقق من حسابك البنكي. أكّد الاستلام فقط إذا وصلك ${money(deal.agreedPrice)} كاملاً. إن لم يصل فافتح تذكرة دعم ولا تؤكد.`, `Check your bank account. Confirm only if the full ${money(deal.agreedPrice)} arrived. If it did not, open a support ticket and do not confirm.`);
+      text = t(`تحقق من حسابك البنكي. أكّد الاستلام فقط إذا وصلك ${money(deal.agreedPrice)} كاملاً. إن لم يصل فاضغط «لم يصلني المبلغ» ولا تؤكد.`, `Check your bank account. Confirm only if the full ${money(deal.agreedPrice)} arrived. If it did not, open a support ticket and do not confirm.`);
       actions = <>
         <Button size="lg" onClick={() => { setErr(null); setConfirm('receipt'); }}><PackageCheck className="size-5" />{t('تم الاستلام', "I've received it")}</Button>
-        <Link to={`/app/support?deal=${deal.id}`} className="inline-flex h-12 items-center justify-center rounded-full border border-line bg-surface px-7 text-base font-semibold hover:bg-surface-2">{t('لم يصلني المبلغ', "It hasn't arrived")}</Link>
+        <Button size="lg" variant="outline" loading={busy === 'missing'} disabled={!!busy || !canReport(deal)} onClick={() => go('missing', `/deals/${deal.id}/not-received`, t('أُرسل طلب التوضيح', 'Explanation requested'))}><AlertTriangle className="size-5" />{t('لم يصلني المبلغ', "It hasn't arrived")}</Button>
       </>;
       break;
     case 'wait_receipt':
       waiting = true; icon = <Hourglass className="size-6" />;
       title = t(`بانتظار ${first} ليؤكد استلام المبلغ`, `Waiting for ${first} to confirm receipt`);
       text = t('أكّدت التحويل. عندما يؤكد الطرف الآخر الاستلام تكتمل الصفقة. إن تأخر الأمر فافتح تذكرة دعم.', 'You confirmed the transfer. The deal completes once they confirm receipt. If it drags on, open a support ticket.');
+      if (deal.nonReceipt && !deal.nonReceipt.excusedAt) {
+        title = t(`${first} يقول إن المبلغ لم يصله`, `${first} says the money has not arrived`);
+        text = t('اختر السبب والمهلة أدناه، وأرفق الإيصال إن وجد.', 'Choose the reason and time needed below, and attach the receipt if you have it.');
+      }
       break;
     case 'review':
       icon = <Star className="size-6" />;
@@ -305,19 +288,18 @@ export function NextActionCard({ deal, onChanged }: { deal: DealDetail; onChange
           <h2 className="text-xl font-bold leading-snug md:text-2xl">{title}</h2>
           {text && <p className="max-w-2xl leading-relaxed text-muted">{text}</p>}
           {a === 'review' ? actions : actions && <div className="flex flex-wrap gap-3 pt-1">{actions}</div>}
+          {deal.status === 'awaiting_receipt' && deal.nonReceipt && <NonReceipt deal={deal} onDone={onChanged} />}
           {err && !confirm && <ErrorNote err={err} dealId={deal.id} />}
         </div>
       </div>
 
       <SignModal deal={deal} open={signOpen} onClose={() => setSignOpen(false)} onDone={onChanged} />
-      <ConfirmModal open={confirm === 'transfer'} onClose={() => setConfirm(null)} busy={busy === 'transfer'} err={err} dealId={deal.id}
-        title={t('تأكيد التحويل', 'Confirm the transfer')} confirm={t('نعم، حوّلتُ المبلغ', 'Yes, I transferred it')}
-        body={<>{t(`هل حوّلتَ فعلاً ${money(deal.agreedPrice)} إلى ${first} عبر بنكك؟ هذا الإجراء لا يمكن التراجع عنه، وسيُطلب من ${first} تأكيد الاستلام.`, `Did you really transfer ${money(deal.agreedPrice)} to ${first} through your bank? This cannot be undone, and ${first} will be asked to confirm receipt.`)}</>}
-        onConfirm={async () => { const r = await run('transfer', `/deals/${deal.id}/confirm-transfer`, {}, t('تم تأكيد التحويل', 'Transfer confirmed')); if (r) { toast(r); setConfirm(null); } }} />
-      <ConfirmModal open={confirm === 'receipt'} onClose={() => setConfirm(null)} busy={busy === 'receipt'} err={err} dealId={deal.id}
-        title={t('تأكيد الاستلام', 'Confirm receipt')} confirm={t('نعم، استلمتُ المبلغ', 'Yes, I received it')}
-        body={<>{t(`هل وصلك ${money(deal.agreedPrice)} كاملاً من ${first} في حسابك؟ بعد التأكيد تكتمل الصفقة ولا يمكن التراجع.`, `Did the full ${money(deal.agreedPrice)} from ${first} arrive in your account? After confirming, the deal completes and cannot be undone.`)}</>}
-        onConfirm={async () => { const r = await run('receipt', `/deals/${deal.id}/confirm-receipt`, {}, t('اكتملت الصفقة', 'Deal completed')); if (r) { toast(r); setConfirm(null); } }} />
+      <ConfirmCall dealId={deal.id} step="transfer" open={confirm === 'transfer'} onClose={() => setConfirm(null)} busy={busy === 'transfer'} error={err?.text}
+        ask={t(`هل حوّلتَ فعلاً ${money(deal.agreedPrice)} إلى ${first} عبر بنكك؟ هذا الإجراء لا يمكن التراجع عنه.`, `Did you really transfer ${money(deal.agreedPrice)} to ${first} through your bank? This cannot be undone.`)}
+        onConfirm={async (proof) => { const r = await run('transfer', `/deals/${deal.id}/confirm-transfer`, proof, t('تم تأكيد التحويل', 'Transfer confirmed')); if (r) { toast(r); setConfirm(null); } }} />
+      <ConfirmCall dealId={deal.id} step="receipt" open={confirm === 'receipt'} onClose={() => setConfirm(null)} busy={busy === 'receipt'} error={err?.text}
+        ask={t(`هل وصلك ${money(deal.agreedPrice)} كاملاً من ${first} في حسابك؟ بعد التأكيد تكتمل الصفقة ولا يمكن التراجع.`, `Did the full ${money(deal.agreedPrice)} from ${first} arrive in your account? After confirming, the deal completes and cannot be undone.`)}
+        onConfirm={async (proof) => { const r = await run('receipt', `/deals/${deal.id}/confirm-receipt`, proof, t('اكتملت الصفقة', 'Deal completed')); if (r) { toast(r); setConfirm(null); } }} />
     </motion.section>
   );
 }

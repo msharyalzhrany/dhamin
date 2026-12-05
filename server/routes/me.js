@@ -5,6 +5,7 @@ import { db, user, profiles, properties, favorites, advisors, consultSessions } 
 import { requireAuth, readJson, parse, isAdmin } from '../lib/http.js';
 import { LIMITS } from '../lib/constants.js';
 import { countOpenDeals } from '../lib/dealLogic.js';
+import { realCalls } from '../lib/phoneCall.js';
 import { ratingOf, completedDealsCount } from '../lib/userStats.js';
 
 export const me = new Hono();
@@ -69,6 +70,7 @@ me.get('/', async (c) => {
     limits,
     usage: { activeListings, activeDeals },
     isAdmin: isAdmin(u),
+    realCalls: realCalls(),
     advisorStatus: advisor?.status ?? null,
     consultRequests,
   });

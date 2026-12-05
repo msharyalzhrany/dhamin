@@ -1,14 +1,15 @@
-// لوحة المحادثة: رأس العقار + شريط الصفقة + الرسائل (تحديث كل 3 ثوانٍ) + حقل الإرسال
+// لوحة المحادثة: رأس العقار وحالة اتصال الطرف + شريط الصفقة + الرسائل (تحديث كل 3 ثوانٍ) + حقل الإرسال
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ListingTitle } from '@/components/ListingTitle';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, ArrowUp, ExternalLink, Handshake, Lock } from 'lucide-react';
+import { ArrowLeft, ArrowUp, Check, CheckCheck, ExternalLink, Handshake, Lock } from 'lucide-react';
 import { motion } from 'motion/react';
 import { Avatar } from '@/components/Avatar';
 import { PropertyImage } from '@/components/PropertyImage';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/misc';
 import { StartDealModal } from './StartDealModal';
+import { ChatThemePicker, PresenceBadge, PresenceDot, useChatTheme, type Presence } from './chatUi';
 import { KindChip, StatusChip, usePriceLine } from './shared';
 import { api, errText } from '@/lib/api';
 import { useApi } from '@/lib/useApi';
@@ -27,6 +28,9 @@ type Conv = {
 type DealLite = { id: string; status: DealStatus; kind: 'sale' | 'rent' | 'invest'; agreedPrice: number; durationMonths: number | null; proposedBy: string };
 
 const MAX = 1000;
+type ChatRow = { type: 'day'; key: string; label: string } | { type: 'msg'; m: Message };
+// رسائل متتالية من نفس المرسل تُعرض كمجموعة واحدة
+const sameSender = (r: ChatRow | undefined, m: Message) => r?.type === 'msg' && r.m.kind !== 'system' && r.m.senderId === m.senderId;
 const dayKey = (d: string) => { const x = new Date(d); return `${x.getFullYear()}-${x.getMonth()}-${x.getDate()}`; };
 
 export function ChatPane({ id, onBack, onActivity }: { id: string; onBack: () => void; onActivity: () => void }) {
@@ -46,9 +50,13 @@ export function ChatPane({ id, onBack, onActivity }: { id: string; onBack: () =>
   const sendingRef = useRef(0);
   const lastTs = useRef<string | null>(null);
   const [newBelow, setNewBelow] = useState(false);
+  const [presence, setPresence] = useState<Presence | null>(null);
+  const [offline, setOffline] = useState(false);
+  const [readUpTo, setReadUpTo] = useState<string | null>(null);
+  const [theme, setTheme] = useChatTheme();
 
   // عند تغيّر المحادثة نبدأ من الصفر
-  useEffect(() => { setMsgs([]); setFirst(true); lastTs.current = null; stick.current = true; setText(''); }, [id]);
+  useEffect(() => { setMsgs([]); setFirst(true); setPresence(null); setReadUpTo(null); lastTs.current = null; stick.current = true; setText(''); }, [id]);
 
   // دوال متغيرة الهوية نحفظ آخر نسخة منها في ref حتى لا نعيد تشغيل التحديث الدوري
   const fx = useRef({ reloadConv, reloadDeal, refresh, onActivity, meId: '' });
@@ -74,18 +82,22 @@ export function ChatPane({ id, onBack, onActivity }: { id: string; onBack: () =>
       if (document.hidden || sendingRef.current > 0) return;
       try {
         const q = lastTs.current ? `?after=${encodeURIComponent(lastTs.current)}` : '';
-        const r = await api<{ items: Message[] }>(`/conversations/${id}/messages${q}`);
+        const r = await api<{ items: Message[]; presence: Presence; readUpTo: string | null }>(`/conversations/${id}/messages${q}`);
         if (!alive) return;
+        setPresence(r.presence); setReadUpTo(r.readUpTo); setOffline(false);
         merge(r.items);
         setFirst(false);
         if (r.items.length && !stick.current && r.items.some((m) => m.senderId !== fx.current.meId)) setNewBelow(true);
-      } catch { /* نحاول في الدورة التالية */ }
+      } catch { if (alive) setOffline(true); /* نحاول في الدورة التالية */ }
     };
     pull();
     const iv = setInterval(pull, 3000);
     const vis = () => !document.hidden && pull();
     document.addEventListener('visibilitychange', vis);
-    return () => { alive = false; clearInterval(iv); document.removeEventListener('visibilitychange', vis); };
+    // sendBeacon يصل حتى لو أُغلقت الصفحة
+    const bye = () => navigator.sendBeacon(`/api/conversations/${id}/leave`);
+    window.addEventListener('pagehide', bye);
+    return () => { alive = false; clearInterval(iv); document.removeEventListener('visibilitychange', vis); window.removeEventListener('pagehide', bye); bye(); };
   }, [id, merge]);
 
   // تمرير تلقائي للأسفل إلا إذا كان المستخدم قد صعد لقراءة القديم
@@ -120,7 +132,7 @@ export function ChatPane({ id, onBack, onActivity }: { id: string; onBack: () =>
 
   // مجموعة الرسائل مع فواصل الأيام
   const rows = useMemo(() => {
-    const out: ({ type: 'day'; key: string; label: string } | { type: 'msg'; m: Message })[] = [];
+    const out: ChatRow[] = [];
     let prev = '';
     const todayK = dayKey(new Date().toISOString());
     const yK = dayKey(new Date(Date.now() - 864e5).toISOString());
@@ -142,39 +154,47 @@ export function ChatPane({ id, onBack, onActivity }: { id: string; onBack: () =>
   const over = text.length > MAX;
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <div className="flex min-h-0 flex-1 flex-col" data-chat={theme}>
       {/* رأس: العقار + الطرف الآخر */}
       <header className="flex items-center gap-3 border-b border-line px-3 py-3 sm:px-4">
         <button onClick={onBack} aria-label={t('رجوع للمحادثات', 'Back to conversations')} className="grid size-10 shrink-0 place-items-center rounded-full hover:bg-surface-2 lg:hidden">
           <ArrowLeft className="size-5 rtl:rotate-180" />
         </button>
-        <Link to={`/properties/${conv.property.id}`} className="size-12 shrink-0 overflow-hidden rounded-xl" aria-label={conv.property.title}>
+        <Link to={`/properties/${conv.property.id}`} className="hidden size-12 shrink-0 overflow-hidden rounded-xl sm:block" aria-label={conv.property.title}>
           <PropertyImage src={conv.property.cover} alt={conv.property.title} />
         </Link>
+        <div className="relative shrink-0">
+          <Avatar name={conv.other.name} src={conv.other.avatarUrl} className="size-11" />
+          <PresenceDot state={offline ? 'away' : presence} className="absolute -bottom-0.5 -end-0.5" />
+        </div>
         <div className="min-w-0 flex-1">
-          <p className="truncate font-semibold leading-tight">{conv.other.name}</p>
+          <div className="flex flex-wrap items-center gap-x-2">
+            <p className="truncate font-semibold leading-tight">{conv.other.name}</p>
+            <PresenceBadge state={presence} offline={offline} />
+          </div>
           <Link to={`/properties/${conv.property.id}`} className="group flex items-center gap-1 text-xs text-muted hover:text-ink">
             <span className="truncate"><ListingTitle p={conv.property} /></span><ExternalLink className="size-3 shrink-0 opacity-60 group-hover:opacity-100" />
           </Link>
         </div>
-        <Avatar name={conv.other.name} src={conv.other.avatarUrl} className="hidden size-10 sm:grid" />
+        <ChatThemePicker value={theme} onChange={setTheme} />
       </header>
 
       <DealStrip conv={conv} deal={deal} canStart={canStart} onStart={() => setStartOpen(true)} onChanged={() => { reloadDeal(); reloadConv(); refresh(); onActivity(); }} />
 
       {/* الرسائل */}
-      <div className="relative min-h-0 flex-1">
-        <div ref={scroller} onScroll={onScroll} className="h-full space-y-1.5 overflow-y-auto px-3 py-4 sm:px-5" aria-live="polite">
+      <div className="chat-wall relative min-h-0 flex-1">
+        <div ref={scroller} onScroll={onScroll} className="h-full overflow-y-auto px-3 py-4 sm:px-5" aria-live="polite">
           {first && !msgs.length && <div className="space-y-3"><Skeleton className="h-10 w-2/3" /><Skeleton className="ms-auto h-10 w-1/2" /></div>}
           {!first && !msgs.length && <p className="py-10 text-center text-sm text-muted">{t('ابدأ المحادثة بتحية. لا تشارك بيانات حساسة خارج المنصة.', 'Start the conversation with a greeting. Never share sensitive data outside the platform.')}</p>}
-          {rows.map((r) => r.type === 'day' ? (
-            <div key={`d-${r.key}`} className="flex justify-center py-2"><span className="rounded-full bg-surface-2 px-3 py-1 text-xs font-medium text-muted">{r.label}</span></div>
+          {rows.map((r, i) => r.type === 'day' ? (
+            <div key={`d-${r.key}`} className="flex justify-center py-3"><span className="chat-note rounded-full px-3 py-1 text-xs font-semibold shadow-sm">{r.label}</span></div>
           ) : r.m.kind === 'system' ? (
             <div key={r.m.id} className="flex justify-center py-1.5">
-              <span className="max-w-[92%] rounded-2xl border border-line bg-surface-2 px-4 py-2 text-center text-xs leading-relaxed text-muted">{r.m.body}</span>
+              <span className="chat-note max-w-[92%] rounded-2xl px-4 py-2 text-center text-xs leading-relaxed shadow-sm">{r.m.body}</span>
             </div>
           ) : (
-            <Bubble key={r.m.id} m={r.m} mine={r.m.senderId === conv.meId} />
+            <Bubble key={r.m.id} m={r.m} mine={r.m.senderId === conv.meId} first={!sameSender(rows[i - 1], r.m)} last={!sameSender(rows[i + 1], r.m)}
+              read={!!readUpTo && +new Date(r.m.createdAt) <= +new Date(readUpTo)} />
           ))}
         </div>
         {newBelow && (
@@ -194,7 +214,7 @@ export function ChatPane({ id, onBack, onActivity }: { id: string; onBack: () =>
               onChange={(e) => setText(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(); } }}
               className={cn('block max-h-32 min-h-11 w-full resize-none rounded-2xl border bg-surface px-4 py-2.5 text-base outline-none transition focus:ring-4 focus:ring-brand/20', over ? 'border-ink' : 'border-line focus:border-brand')}
-              style={{ height: `${Math.min(8, Math.max(2.75, 1.6 * (text.split('\n').length) + 1.1))}rem` }} />
+              style={{ height: `${Math.min(8, Math.max(3.1, 1.75 * (text.split('\n').length) + 1.35))}rem` }} />
           </div>
           <Button type="submit" size="icon" className="size-11 shrink-0" disabled={!text.trim() || over} aria-label={t('إرسال', 'Send')}>
             <ArrowUp className="size-5" />
@@ -212,15 +232,18 @@ export function ChatPane({ id, onBack, onActivity }: { id: string; onBack: () =>
   );
 }
 
-function Bubble({ m, mine }: { m: Message; mine: boolean }) {
-  const { date } = usePrefs();
+function Bubble({ m, mine, first, last, read }: { m: Message; mine: boolean; first: boolean; last: boolean; read: boolean }) {
+  const { t, date } = usePrefs();
   const pending = m.id.startsWith('tmp-');
   return (
     <motion.div initial={{ opacity: 0, y: 8, scale: 0.98 }} animate={{ opacity: pending ? 0.7 : 1, y: 0, scale: 1 }} transition={{ duration: 0.2 }}
-      className={cn('flex', mine ? 'justify-end' : 'justify-start')}>
-      <div className={cn('max-w-[85%] rounded-2xl px-3.5 py-2 sm:max-w-[70%]', mine ? 'rounded-ee-md bg-brand text-on-brand' : 'rounded-es-md bg-surface-2 text-ink')}>
+      className={cn('flex', mine ? 'justify-end' : 'justify-start', first ? 'mt-3' : 'mt-0.5')}>
+      <div className={cn('max-w-[85%] rounded-[1.25rem] px-3.5 py-2 shadow-sm sm:max-w-[70%]', mine ? 'chat-mine' : 'chat-theirs', !first && (mine ? 'rounded-se-md' : 'rounded-ss-md'), last ? (mine ? 'rounded-ee-sm' : 'rounded-es-sm') : (mine ? 'rounded-ee-md' : 'rounded-es-md'))}>
         <p className="whitespace-pre-wrap break-words text-base leading-relaxed">{m.body}</p>
-        <p className={cn('num mt-0.5 text-end text-xs', mine ? 'text-on-brand/70' : 'text-muted')}>{date(m.createdAt, { hour: 'numeric', minute: '2-digit' })}</p>
+        <p className="num mt-0.5 flex items-center justify-end gap-1 text-xs opacity-75">
+          {date(m.createdAt, { hour: 'numeric', minute: '2-digit' })}
+          {mine && !pending && (read ? <CheckCheck className="size-4" aria-label={t('قُرئت', 'Read')} /> : <Check className="size-3.5" aria-label={t('أُرسلت', 'Sent')} />)}
+        </p>
       </div>
     </motion.div>
   );

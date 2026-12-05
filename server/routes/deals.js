@@ -4,10 +4,10 @@ import { Hono } from 'hono';
 import { z } from 'zod';
 import { eq, or, desc } from 'drizzle-orm';
 import { db, user, properties, deals } from '../db/index.js';
-import { requireAuth, readJson, parse } from '../lib/http.js';
+import { requireAuth, readJson, parse, notAdmin } from '../lib/http.js';
 import { clientIp } from '../lib/rateLimit.js';
 import {
-  createDeal, acceptDeal, signDeal, confirmTransfer, confirmReceipt, cancelDeal, reviewDeal,
+  createDeal, acceptDeal, signDeal, confirmTransfer, confirmReceipt, reportNotReceived, explainNonReceipt, cancelDeal, reviewDeal,
   getDealFor, buildDealItems, loadDealCtx, nextActionFor, mediaSummary, isRevealed,
   ratingsFor, profilesFor, firstName,
 } from '../lib/dealLogic.js';
@@ -21,7 +21,7 @@ const createSchema = z.object({
   durationMonths: z.number().int().min(1).max(120).optional(),
 });
 
-dealsRoutes.post('/', async (c) => {
+dealsRoutes.post('/', notAdmin, async (c) => {
   const u = c.get('user');
   const deal = await createDeal(u, parse(createSchema, await readJson(c)));
   return c.json({ id: deal.id, status: deal.status }, 201);
@@ -61,6 +61,7 @@ dealsRoutes.get('/:id', async (c) => {
     proposedBy: d.proposedBy, cancelReason: d.cancelReason,
     payerConfirmedAt: d.payerConfirmedAt, receiverConfirmedAt: d.receiverConfirmedAt,
     createdAt: d.createdAt, updatedAt: d.updatedAt,
+    nonReceipt: d.nonReceiptAt && { at: d.nonReceiptAt, code: d.excuseCode, note: d.excuseNote, receiptUrl: d.excuseReceiptUrl, excusedAt: d.excusedAt, dueAt: d.excuseDueAt },
     property: { id: prop.id, title: prop.title, cover: media.get(prop.id)?.cover ?? null, district: prop.district, propertyType: prop.propertyType, price: prop.price, listingType: prop.listingType },
     owner: party(users[0]),
     counterparty: party(users[1]),
@@ -88,13 +89,32 @@ dealsRoutes.post('/:id/sign', async (c) => {
 });
 
 dealsRoutes.post('/:id/confirm-transfer', async (c) => {
-  const d = await confirmTransfer(c.get('user'), c.req.param('id'));
+  const proof = await c.req.json().catch(() => ({}));
+  const d = await confirmTransfer(c.get('user'), c.req.param('id'), proof);
   return c.json({ id: d.id, status: d.status });
 });
 
 dealsRoutes.post('/:id/confirm-receipt', async (c) => {
-  const d = await confirmReceipt(c.get('user'), c.req.param('id'));
+  const proof = await c.req.json().catch(() => ({}));
+  const d = await confirmReceipt(c.get('user'), c.req.param('id'), proof);
   return c.json({ id: d.id, status: d.status });
+});
+
+dealsRoutes.post('/:id/not-received', async (c) => {
+  await reportNotReceived(c.get('user'), c.req.param('id'));
+  return c.json({ ok: true });
+});
+
+const excuseSchema = z.object({
+  code: z.enum(['bank_delay', 'limit', 'wrong_account', 'other'], { error: 'اختر السبب' }),
+  note: z.string().trim().max(300).optional(),
+  receiptUrl: z.string().regex(/^\/uploads\/[0-9a-f-]{36}\.(jpg|png|webp)$/, 'رابط الإيصال غير صالح').optional(),
+  hours: z.union([z.literal(24), z.literal(48), z.literal(72)]),
+}).refine((v) => v.code !== 'other' || (v.note?.length ?? 0) >= 3, { message: 'اكتب السبب', path: ['note'] });
+
+dealsRoutes.post('/:id/excuse', async (c) => {
+  await explainNonReceipt(c.get('user'), c.req.param('id'), parse(excuseSchema, await readJson(c)));
+  return c.json({ ok: true });
 });
 
 dealsRoutes.post('/:id/cancel', async (c) => {

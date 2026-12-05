@@ -1,10 +1,11 @@
 import { Hono } from 'hono';
 import { z } from 'zod';
 import { eq, and, gte, lte, like, or, count, desc, asc, inArray, getTableColumns } from 'drizzle-orm';
-import { db, user, properties, investments, favorites, propertyMedia, propertyViews, profiles } from '../db/index.js';
-import { requireAuth, getUser, readJson, parse, ApiError } from '../lib/http.js';
+import { db, deals, user, properties, investments, favorites, propertyMedia, propertyViews, profiles } from '../db/index.js';
+import { requireAuth, getUser, readJson, parse, ApiError, notAdmin } from '../lib/http.js';
 import { JEDDAH_DISTRICTS, LISTING_TYPES, PROPERTY_TYPES, USAGES, RENT_PERIODS, AMENITIES, LIMITS, ids } from '../lib/constants.js';
 import { mediaSummary } from '../lib/dealLogic.js';
+import { notifyFavorites } from '../lib/alerts.js';
 import { ratingOf } from '../lib/userStats.js';
 
 export const propertiesRoutes = new Hono();
@@ -68,8 +69,12 @@ async function decorate(items, viewerId, { views = false } = {}) {
     const v = await db.select({ id: propertyViews.propertyId, n: count() }).from(propertyViews).where(inArray(propertyViews.propertyId, idList)).groupBy(propertyViews.propertyId);
     viewMap = new Map(v.map((x) => [x.id, x.n]));
   }
+  // المغلق بصفقة مكتملة يظهر «مباع / مؤجر»، لا مجرد «مغلق»
+  const closed = items.filter((i) => i.status === 'closed' && i.listingType !== 'invest').map((i) => i.id);
+  const done = new Set(closed.length ? (await db.select({ id: deals.propertyId }).from(deals).where(and(inArray(deals.propertyId, closed), eq(deals.status, 'completed')))).map((d) => d.id) : []);
   return items.map((i) => ({
     ...i,
+    ...(done.has(i.id) ? { outcome: i.listingType === 'rent' ? 'rented' : 'sold' } : {}),
     cover: media.get(i.id)?.cover ?? null,
     mediaCount: media.get(i.id)?.count ?? 0,
     ...(viewerId ? { isFavorite: favSet.has(i.id) } : {}),
@@ -104,9 +109,10 @@ const listQuery = z.object({
   bedrooms: z.coerce.number().int().min(0).optional(),
   minArea: z.coerce.number().int().min(0).optional(),
   maxArea: z.coerce.number().int().min(0).optional(),
-  amenity: z.enum(ids(AMENITIES), { error: 'مرفق غير معروف' }).optional(),
+  // مرفق أو أكثر مفصولة بفاصلة، والعقار يجب أن يحويها كلها
+  amenity: z.string().transform((v) => v.split(',').filter(Boolean)).pipe(z.array(z.enum(ids(AMENITIES), { error: 'مرفق غير معروف' })).max(20)).optional(),
   q: z.string().trim().max(60).optional(),
-  sort: z.enum(['newest', 'price_asc', 'price_desc']).default('newest'),
+  sort: z.enum(['newest', 'price_asc', 'price_desc', 'area_desc']).default('newest'),
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(1).max(50).default(12),
 });
@@ -124,11 +130,11 @@ propertiesRoutes.get('/', async (c) => {
   if (q.bedrooms !== undefined) conds.push(gte(properties.bedrooms, q.bedrooms));
   if (q.minArea !== undefined) conds.push(gte(properties.areaSqm, q.minArea));
   if (q.maxArea !== undefined) conds.push(lte(properties.areaSqm, q.maxArea));
-  if (q.amenity) conds.push(like(properties.amenities, `%"${q.amenity}"%`)); // المصفوفة مخزنة كنص JSON
+  for (const a of q.amenity ?? []) conds.push(like(properties.amenities, `%"${a}"%`)); // المصفوفة مخزنة كنص JSON
   if (q.maxMinInvestment !== undefined) conds.push(lte(investments.minInvestment, q.maxMinInvestment));
   if (q.q) conds.push(or(like(properties.title, `%${q.q}%`), like(properties.description, `%${q.q}%`)));
 
-  const order = { newest: desc(properties.createdAt), price_asc: asc(properties.price), price_desc: desc(properties.price) }[q.sort];
+  const order = { newest: desc(properties.createdAt), price_asc: asc(properties.price), price_desc: desc(properties.price), area_desc: desc(properties.areaSqm) }[q.sort];
 
   const base = db
     .select(publicFields)
@@ -154,6 +160,11 @@ propertiesRoutes.get('/', async (c) => {
 // GET /api/properties/mine — عقاراتي (كل الحالات)
 // (لازم يكون قبل /:id)
 // ------------------------------------------------------------------
+propertiesRoutes.get('/district-counts', async (c) => {
+  const rows = await db.select({ id: properties.district, n: count() }).from(properties).where(eq(properties.status, 'active')).groupBy(properties.district);
+  return c.json(Object.fromEntries(rows.map((r) => [r.id, r.n])));
+});
+
 propertiesRoutes.get('/mine', requireAuth, async (c) => {
   const u = c.get('user');
   const rows = await db
@@ -250,7 +261,7 @@ const createSchema = z
       ctx.addIssue({ code: 'custom', path: ['investment', 'minInvestment'], message: 'الحد الأدنى أكبر من المبلغ المطلوب' });
   });
 
-propertiesRoutes.post('/', requireAuth, async (c) => {
+propertiesRoutes.post('/', requireAuth, notAdmin, async (c) => {
   const u = c.get('user');
   if (u.accountType !== 'individual') throw new ApiError(403, 'NOT_SUPPORTED_YET', 'إضافة العقارات متاحة لحسابات الأفراد');
 
@@ -299,6 +310,10 @@ propertiesRoutes.patch('/:id', requireAuth, async (c) => {
   if (p.ownerId !== u.id) throw new ApiError(403, 'FORBIDDEN', 'هذا العقار ليس لك');
 
   if (body.status === 'active' && p.status !== 'active') {
+    if (p.listingType === 'sale') {
+      const [sold] = await db.select({ id: deals.id }).from(deals).where(and(eq(deals.propertyId, id), eq(deals.status, 'completed'))).limit(1);
+      if (sold) throw new ApiError(409, 'ALREADY_SOLD', 'هذا العقار بيع بصفقة مكتملة ولا يمكن إعادة عرضه');
+    }
     const limit = limitFor(u);
     if ((await countActiveListings(u.id)) >= limit) throw new ApiError(409, 'LIMIT_REACHED', `وصلت للحد الأقصى (${limit} عقارات نشطة).`);
   }
@@ -307,6 +322,7 @@ propertiesRoutes.patch('/:id', requireAuth, async (c) => {
   if (fields.amenities) fields.amenities = [...new Set(fields.amenities)];
   if (Object.keys(fields).length) await db.update(properties).set(fields).where(eq(properties.id, id));
   if (images) await saveImages(id, images);
+  if (fields.price < p.price && (fields.status ?? p.status) === 'active') await notifyFavorites(id, 'price_drop', { exclude: [u.id], oldPrice: p.price, newPrice: fields.price });
   return c.json({ ok: true });
 });
 

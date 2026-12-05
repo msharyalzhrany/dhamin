@@ -210,3 +210,17 @@ h1, h2 { text-wrap: balance; }
 .logo-mask { -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-position: center; mask-position: center; -webkit-mask-size: contain; mask-size: contain; }
 .logo-mask-full { -webkit-mask-image: url('/brand/dhamin-logo.png'); mask-image: url('/brand/dhamin-logo.png'); }
 .logo-mask-mark { -webkit-mask-image: url('/brand/dhamin-mark.png'); mask-image: url('/brand/dhamin-mark.png'); }
+
+/* ثيمات المحادثة: تُختار من رأس المحادثة وتُحفظ في المتصفح */
+[data-chat] { --chat-bg: color-mix(in srgb, var(--brand) 7%, var(--surface)); --chat-dot: color-mix(in srgb, var(--brand) 16%, transparent); --chat-mine: var(--brand); --chat-mine-ink: var(--on-brand); --chat-theirs: var(--surface); --chat-theirs-ink: var(--ink); }
+[data-chat='emerald'] { --chat-bg: color-mix(in srgb, #0f766e 12%, var(--surface)); --chat-dot: color-mix(in srgb, #0f766e 22%, transparent); --chat-mine: #0f6b62; --chat-mine-ink: #fff; }
+[data-chat='sand'] { --chat-bg: color-mix(in srgb, #c08a4a 16%, var(--surface)); --chat-dot: color-mix(in srgb, #8a5a2b 22%, transparent); --chat-mine: #825327; --chat-mine-ink: #fff; }
+[data-chat='violet'] { --chat-bg: color-mix(in srgb, #6d5bd0 12%, var(--surface)); --chat-dot: color-mix(in srgb, #6d5bd0 22%, transparent); --chat-mine: #5646b0; --chat-mine-ink: #fff; }
+[data-chat='night'] { --chat-bg: #0b1220; --chat-dot: rgb(147 180 230 / 0.14); --chat-mine: #2457c5; --chat-mine-ink: #fff; --chat-theirs: #1b2740; --chat-theirs-ink: #e8eef9; }
+.chat-wall { background-color: var(--chat-bg); background-image: radial-gradient(var(--chat-dot) 1.2px, transparent 1.3px); background-size: 22px 22px; }
+.chat-mine { background: var(--chat-mine); color: var(--chat-mine-ink); }
+.chat-theirs, .chat-note { background: var(--chat-theirs); color: var(--chat-theirs-ink); }
+
+/* الشريط الجانبي للوحة الإدارة: داكن دائماً */
+[data-admin-side] { background: color-mix(in srgb, var(--deep) 82%, #000); color: #fff; --ink: #fff; --muted: rgb(255 255 255 / .65); --line: rgb(255 255 255 / .15); --surface-2: rgb(255 255 255 / .1); }
+

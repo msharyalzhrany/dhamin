@@ -8,9 +8,8 @@ import { Button } from '@/components/ui/button';
 import { useMeta, nameOf } from '@/providers/meta';
 import { usePrefs } from '@/providers/prefs';
 import { ACADEMIC_NOTE, TEMPLATE, clausesFor } from './contractText';
+import { VerifyQr } from './VerifyQr';
 import type { Contract, SnapParty } from './types';
-
-const SIG_FONT = "'Brush Script MT', 'Segoe Script', 'Snell Roundhand', 'Lucida Handwriting', cursive";
 
 // أنماط الطباعة: نُخفي كل شيء ما عدا المستند (نستخدم display:none لتجنب صفحات فارغة)
 const PRINT_CSS = `
@@ -121,6 +120,8 @@ export function ContractDocument({ contract, showPrint = true }: { contract: Con
         <Row k={t('البريد', 'Email')} v={<span dir="ltr" className="break-all">{v(p.email)}</span>} />
         <Row k={t('الجوال', 'Phone')} v={p.phone ? <span dir="ltr" className="num">{p.phone}</span> : dash} />
         <Row k={t('العنوان الوطني', 'National address')} v={<span dir="ltr" className="num">{v(p.nationalAddress)}</span>} />
+        {p.phoneVerified !== undefined && <Row k={t('التوثيق', 'Verification')} v={[p.phoneVerified && t('الجوال', 'Phone'), p.addressVerified && t('العنوان', 'Address')].filter(Boolean).join(t('، ', ', ')) || t('غير موثّق', 'Not verified')} />}
+        {p.memberSince && <Row k={t('عضو منذ', 'Member since')} v={<span className="num">{date(p.memberSince, { year: 'numeric', month: 'long', calendar: 'gregory' })}</span>} />}
       </dl>
     </div>
   );
@@ -133,8 +134,8 @@ export function ContractDocument({ contract, showPrint = true }: { contract: Con
         <p className="text-xs font-bold uppercase tracking-wider text-deep/70">{title}</p>
         <p className="mt-0.5 text-sm font-medium">{name}</p>
         <div className="mt-3 flex min-h-16 items-end border-b-2 border-deep/70 pb-1">
-          {sg ? <span className="break-words text-3xl leading-tight" style={{ fontFamily: SIG_FONT, fontStyle: 'italic' }} dir="auto">{sg.signedName}</span>
-            : <span className="text-sm italic text-deep/50">{t('بانتظار التوقيع', 'Awaiting signature')}</span>}
+          {sg ? <span className="break-words text-xl font-bold leading-relaxed" dir="auto">{sg.signedName}</span>
+            : <span className="text-sm text-deep/50">{t('بانتظار التوقيع', 'Awaiting signature')}</span>}
         </div>
         <p className="num mt-1.5 text-xs text-deep/60">{sg ? date(sg.signedAt, { year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', calendar: 'gregory' }) : dash}</p>
       </div>
@@ -178,7 +179,14 @@ export function ContractDocument({ contract, showPrint = true }: { contract: Con
             <Row k={t('الحي', 'District')} v={`${nameOf(meta.districts, s.property.district, lang)}${t('، جدة', ', Jeddah')}`} />
             <Row k={t('المساحة', 'Area')} v={s.property.areaSqm ? <span className="num">{num(s.property.areaSqm)} {t('م²', 'm²')}</span> : dash} />
             <Row k={t('وصف الموقع', 'Address note')} v={v(s.property.addressNote)} />
-          </dl></div>
+            {s.property.bedrooms != null && <Row k={t('غرف النوم', 'Bedrooms')} v={<span className="num">{num(s.property.bedrooms)}</span>} />}
+            {s.property.bathrooms != null && <Row k={t('الحمامات', 'Bathrooms')} v={<span className="num">{num(s.property.bathrooms)}</span>} />}
+            {s.property.listedPrice != null && <Row k={s.templateType === 'invest' ? t('قيمة العقار', 'Property value') : t('السعر المعلن', 'Listed price')} v={<span className="num">{money(s.property.listedPrice)}</span>} />}
+            <Row k={t('رقم الإعلان', 'Listing ref.')} v={<span dir="ltr" className="num">{s.property.id.slice(0, 8).toUpperCase()}</span>} />
+          </dl>
+          {!!s.property.amenities?.length && <p className="mt-2 border-t border-black/10 pt-2 text-sm"><span className="text-xs text-deep/60">{t('المرافق: ', 'Amenities: ')}</span>{s.property.amenities.map((a) => nameOf(meta.amenities, a, lang)).join(t('، ', ', '))}</p>}
+          {s.property.description && <p className="mt-2 whitespace-pre-line border-t border-black/10 pt-2 text-sm leading-7"><span className="text-xs text-deep/60">{t('الوصف: ', 'Description: ')}</span>{s.property.description}</p>}
+          </div>
         </Section>
 
         <Section n={t('ثالثاً', '3')} title={t('الشروط المالية', 'Financial terms')}>
@@ -209,7 +217,10 @@ export function ContractDocument({ contract, showPrint = true }: { contract: Con
             <SigBox role="counterparty" title={`${tpl.b[lang]}`} name={s.counterparty.name} />
           </div>
           <div className="avoid-break mt-5 flex flex-col items-center gap-2">
-            <Seal contract={contract} className="size-40 sm:size-44" />
+            <div className="flex flex-wrap items-center justify-center gap-6 sm:gap-12">
+              <Seal contract={contract} className="size-40 sm:size-44" />
+              <VerifyQr contract={contract} />
+            </div>
             {contract.signedAt && <p className="num text-xs text-deep/60">{t('تاريخ الختم', 'Sealed on')} {date(contract.signedAt, { year: 'numeric', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit', calendar: 'gregory' })}</p>}
             <p className="num max-w-full break-all text-center text-xs text-deep/60" dir="ltr">SHA-256 {contract.sealHash}</p>
             <CopyHash hash={contract.sealHash} />

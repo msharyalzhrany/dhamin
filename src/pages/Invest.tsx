@@ -1,11 +1,12 @@
 // صفحة الفرص الاستثمارية + محاكي الاستثمار (محاكاة فقط — لا أسهم حقيقية)
 import { useEffect, useMemo, useState } from 'react';
 import { ListingTitle } from '@/components/ListingTitle';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link } from 'react-router-dom';
+import { ActiveChips, DistrictPicker, ResultBar, useUrlFilters, type ActiveFilter } from '@/components/filters';
 import { ArrowRight, Calculator, Gavel, Info, Timer, TrendingUp, Wallet, Coins, Landmark } from 'lucide-react';
 import { api, errText } from '@/lib/api';
 import { Button, LinkButton } from '@/components/ui/button';
-import { Chip, EmptyState, Progress, Skeleton, Badge } from '@/components/ui/misc';
+import { EmptyState, Progress, Skeleton, Badge } from '@/components/ui/misc';
 import { Input, Select } from '@/components/ui/field';
 import { Reveal } from '@/components/Reveal';
 import { InvestSimulator } from '@/components/browse/InvestSimulator';
@@ -17,15 +18,14 @@ import type { Property } from '@/lib/types';
 type SortKey = 'return' | 'min' | 'funded' | 'term';
 
 export default function Invest() {
-  const { t, lang } = usePrefs();
+  const { t, lang, money } = usePrefs();
   const meta = useMeta();
-  const [sp, setSp] = useSearchParams();
+  const { params: sp, update, clear } = useUrlFilters();
   const [items, setItems] = useState<Property[] | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [tick, setTick] = useState(0);
-  const [sort, setSort] = useState<SortKey>('return');
-  const [budget, setBudget] = useState('');
-  const [district, setDistrict] = useState('');
+  const sort = (sp.get('sort') ?? 'return') as SortKey;
+  const budget = sp.get('budget') ?? '', district = sp.get('district') ?? '', type = sp.get('type') ?? '';
   const [sel, setSel] = useState(sp.get('opp') ?? '');
 
   useEffect(() => {
@@ -36,22 +36,31 @@ export default function Invest() {
   const shown = useMemo(() => {
     let l = (items ?? []).filter((p) => p.investment);
     if (district) l = l.filter((p) => p.district === district);
+    if (type) l = l.filter((p) => p.propertyType === type);
     const b = Number(budget);
     if (b > 0) l = l.filter((p) => p.investment!.minInvestment <= b);
     const k = (p: Property) => p.investment!;
     return [...l].sort((a, b2) => sort === 'return' ? k(b2).expectedReturnPct - k(a).expectedReturnPct : sort === 'min' ? k(a).minInvestment - k(b2).minInvestment : sort === 'funded' ? k(b2).progressPct - k(a).progressPct : k(a).durationMonths - k(b2).durationMonths);
-  }, [items, district, budget, sort]);
+  }, [items, district, type, budget, sort]);
 
   const simItems = (items ?? []).filter((p) => p.investment);
   const selected = simItems.find((p) => p.id === sel)?.id ?? simItems[0]?.id ?? '';
-  const pick = (id: string) => { setSel(id); setSp((o) => { const n = new URLSearchParams(o); n.set('opp', id); return n; }, { replace: true }); };
+  const pick = (id: string) => { setSel(id); update({ opp: id }); };
   const toSim = (id: string) => { pick(id); document.getElementById('simulator')?.scrollIntoView({ behavior: 'smooth' }); };
 
-  const sorts: { id: SortKey; ar: string; en: string }[] = [
-    { id: 'return', ar: 'الأعلى عائداً', en: 'Highest return' },
-    { id: 'min', ar: 'الأقل حداً أدنى', en: 'Lowest minimum' },
-    { id: 'funded', ar: 'الأكثر تغطية', en: 'Most funded' },
-    { id: 'term', ar: 'الأقصر مدة', en: 'Shortest term' },
+  const sorts = [
+    { id: 'return', label: t('الأعلى عائداً', 'Highest return'), why: t('حسب العائد المتوقع الذي أعلنه صاحب الفرصة', 'By the expected return declared by the owner') },
+    { id: 'min', label: t('الأقل حداً أدنى', 'Lowest minimum'), why: t('حسب أقل مبلغ تقدر تدخل به', 'By the smallest amount you can invest') },
+    { id: 'funded', label: t('الأكثر تغطية', 'Most funded'), why: t('حسب نسبة المبلغ المحصّل من المستهدف', 'By amount raised as a share of the target') },
+    { id: 'term', label: t('الأقصر مدة', 'Shortest term'), why: t('حسب مدة الفرصة بالأشهر', 'By term in months') },
+  ];
+  const counts: Record<string, number> = {};
+  for (const p of simItems) counts[p.district] = (counts[p.district] ?? 0) + 1;
+  const keys = ['budget', 'district', 'type'];
+  const chips: ActiveFilter[] = [
+    ...(budget ? [{ key: 'budget', label: `${t('ميزانيتي', 'Budget')} ${money(Number(budget))}`, clear: () => update({ budget: null }) }] : []),
+    ...(district ? [{ key: 'district', label: nameOf(meta.districts, district, lang), clear: () => update({ district: null }) }] : []),
+    ...(type ? [{ key: 'type', label: nameOf(meta.propertyTypes, type, lang), clear: () => update({ type: null }) }] : []),
   ];
 
   return (
@@ -78,14 +87,17 @@ export default function Invest() {
           <div><span className="eyebrow-line text-2xl font-bold text-brand-text [&::after]:hidden">{t('الفرص المتاحة', 'Open opportunities')}</span>
             <h2 className="mt-2 text-3xl font-bold tracking-tight md:text-4xl">{t('فرص استثمارية نشطة', 'Active investment opportunities')}</h2></div>
         </div>
-        <div className="mb-8 flex flex-wrap items-end gap-4 rounded-3xl border border-line bg-surface p-4 shadow-card">
-          <div className="flex flex-wrap gap-2" role="group" aria-label={t('الترتيب', 'Sort')}>
-            {sorts.map((s) => <Chip key={s.id} active={sort === s.id} onClick={() => setSort(s.id)}>{t(s.ar, s.en)}</Chip>)}
+        <div className="mb-8 space-y-4">
+          <div className="grid gap-3 rounded-2xl border border-line bg-surface p-4 shadow-card sm:grid-cols-3">
+            <Input inputMode="numeric" value={budget} onChange={(e) => update({ budget: e.target.value.replace(/\D/g, '').slice(0, 9) || null })} aria-label={t('ميزانيتي بالريال', 'My budget in SAR')} placeholder={t('ميزانيتي (ريال)', 'My budget (SAR)')} className="num h-11 text-sm" />
+            <DistrictPicker value={district} onChange={(v) => update({ district: v || null })} counts={counts} />
+            <Select value={type} onChange={(e) => update({ type: e.target.value || null })} className="h-11 text-sm" aria-label={t('نوع العقار', 'Property type')}>
+              <option value="">{t('كل الأنواع', 'All types')}</option>
+              {meta.propertyTypes.filter((x) => x.id === type || simItems.some((p) => p.propertyType === x.id)).map((x) => <option key={x.id} value={x.id}>{x[lang]}</option>)}
+            </Select>
           </div>
-          <label className="block min-w-40 flex-1 sm:flex-none"><span className="mb-1 block text-xs text-muted">{t('ميزانيتي (ريال)', 'My budget (SAR)')}</span>
-            <Input type="number" inputMode="numeric" min={0} value={budget} onChange={(e) => setBudget(e.target.value)} placeholder={t('الحد الأدنى ≤ ميزانيتي', 'Minimum ≤ budget')} className="num h-11 text-sm" /></label>
-          <label className="block min-w-44 flex-1 sm:flex-none"><span className="mb-1 block text-xs text-muted">{t('الحي', 'District')}</span>
-            <Select value={district} onChange={(e) => setDistrict(e.target.value)} className="h-11 text-sm"><option value="">{t('كل الأحياء', 'All districts')}</option>{meta.districts.map((d) => <option key={d.id} value={d.id}>{d[lang]}</option>)}</Select></label>
+          <ResultBar count={items ? shown.length : null} sort={sort} options={sorts} onSort={(v) => update({ sort: v === 'return' ? null : v })} />
+          <ActiveChips items={chips} onClearAll={() => clear(keys)} />
         </div>
 
         {error ? (
@@ -94,7 +106,7 @@ export default function Invest() {
           <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-[27rem] rounded-3xl" />)}</div>
         ) : shown.length === 0 ? (
           <EmptyState icon={<Landmark className="size-6" />} title={t('لا توجد فرص مطابقة', 'No matching opportunities')} text={t('غيّر الميزانية أو الحي لرؤية المزيد.', 'Change the budget or district to see more.')}
-            action={<Button onClick={() => { setBudget(''); setDistrict(''); }}>{t('مسح التصفية', 'Clear filters')}</Button>} />
+            action={<Button onClick={() => clear(keys)}>{t('مسح التصفية', 'Clear filters')}</Button>} />
         ) : (
           <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">{shown.map((p, i) => <Reveal key={p.id} delay={Math.min(i, 5) * 0.05}><OppCard p={p} onSim={() => toSim(p.id)} /></Reveal>)}</div>
         )}
@@ -142,7 +154,8 @@ function OppCard({ p, onSim }: { p: Property; onSim: () => void }) {
         <p className="text-xs text-muted">{t('المبلغ المحصّل', 'Amount raised')}</p>
         <p className="num text-3xl font-bold tracking-tight">{money(inv.raisedAmount)}</p>
         <div className="mt-3 space-y-1.5"><Progress value={inv.progressPct} />
-          <p className="flex justify-between text-xs text-muted"><span>{t('نسبة التغطية', 'Coverage')} <span className="num font-bold text-ink">{inv.progressPct}%</span></span><span>{t('من', 'of')} <span className="num">{money(inv.targetAmount)}</span></span></p></div>
+          <p className="flex justify-between text-xs text-muted"><span>{t('نسبة التغطية', 'Coverage')} <span className="num font-bold text-ink">{inv.progressPct}%</span></span><span>{t('المستهدف', 'Target')} <span className="num">{money(inv.targetAmount)}</span></span></p>
+          <p className="text-xs text-muted">{t('قيمة العقار', 'Property value')} <span className="num font-semibold text-ink">{money(p.price)}</span></p></div>
       </div>
       <dl className="grid grid-cols-2 gap-2.5">
         {cells.map((c) => <div key={c.l} className="rounded-2xl bg-surface-2 p-3"><dt className="flex items-center gap-1.5 text-xs text-muted"><c.i className="size-3.5 shrink-0 text-brand-text" />{c.l}</dt><dd className="num mt-1 text-sm font-bold">{c.v}</dd></div>)}

@@ -108,7 +108,8 @@ export function Login() {
   async function submit(e: FormEvent) {
     e.preventDefault();
     setBusy(true); setErr(null);
-    const r = await signIn(email.trim(), password);
+    const id = email.trim(); // اسم مستخدم (مثل حساب الأدمن) يُحوَّل إلى بريده الداخلي
+    const r = await signIn(id.includes('@') ? id : `${id}@dhamin.test`, password);
     setBusy(false);
     if (!r.ok) return setErr(authError(r.code, r.message, t));
     nav(next, { replace: true });
@@ -118,7 +119,7 @@ export function Login() {
       <h1 className="text-2xl font-semibold">{t('تسجيل الدخول', 'Sign in')}</h1>
       <p className="mt-2 text-sm text-muted">{t('أدخل بياناتك لمتابعة صفقاتك.', 'Enter your details to continue your deals.')}</p>
       <form onSubmit={submit} className="mt-6 space-y-4">
-        <Field label={t('البريد الإلكتروني', 'Email')}>{(id) => <IconInput icon={Mail}><Input id={id} type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" dir="ltr" placeholder="name@example.com" /></IconInput>}</Field>
+        <Field label={t('البريد الإلكتروني أو اسم المستخدم', 'Email or username')}>{(id) => <IconInput icon={Mail}><Input id={id} type="text" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="username" autoCapitalize="none" spellCheck={false} dir="ltr" placeholder="name@example.com" /></IconInput>}</Field>
         <Field label={t('كلمة المرور', 'Password')}>{(id) => <PasswordInput id={id} value={password} onChange={setPassword} autoComplete="current-password" />}</Field>
         {err && <p role="alert" className="rounded-xl border border-brand/50 bg-brand-soft px-4 py-3 text-sm font-medium">{err}</p>}
         <Button type="submit" size="lg" className="w-full" loading={busy}>{t('دخول', 'Sign in')}</Button>
@@ -171,7 +172,7 @@ export function Signup() {
         <Field label={t('الاسم الكامل', 'Full name')}>{(id) => <IconInput icon={User}><Input id={id} value={name} onChange={(e) => setName(e.target.value)} required minLength={3} maxLength={60} autoComplete="name" /></IconInput>}</Field>
         <Field label={t('البريد الإلكتروني', 'Email')}>{(id) => <IconInput icon={Mail}><Input id={id} type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" dir="ltr" placeholder="name@example.com" /></IconInput>}</Field>
         <Field label={t('كلمة المرور', 'Password')} hint={t('8 أحرف على الأقل', 'At least 8 characters')}>{(id) => <PasswordInput id={id} value={password} onChange={setPassword} autoComplete="new-password" />}</Field>
-        <label className="flex items-start gap-3 text-sm text-muted"><input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} required className="mt-1 size-4 accent-[var(--brand)]" /><span>{t('أوافق على شروط الاستخدام و', 'I agree to the terms of use and ')}<Link to="/privacy" target="_blank" className="font-medium text-brand-text underline">{t('سياسة الخصوصية', 'privacy policy')}</Link>.</span></label>
+        <label className="flex items-start gap-3 text-sm text-muted"><input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} required className="mt-1 size-4 accent-[var(--brand)]" /><span>{t('أوافق على ', 'I agree to the ')}<Link to="/terms" target="_blank" className="font-medium text-brand-text underline">{t('شروط الاستخدام', 'terms of use')}</Link>{t(' و', ' and ')}<Link to="/privacy" target="_blank" className="font-medium text-brand-text underline">{t('سياسة الخصوصية', 'privacy policy')}</Link>.</span></label>
         {err && <p role="alert" className="rounded-xl border border-brand/50 bg-brand-soft px-4 py-3 text-sm font-medium">{err}</p>}
         <Button type="submit" size="lg" className="w-full" loading={busy} disabled={!agree}>{t('إنشاء الحساب', 'Create account')}</Button>
       </form>

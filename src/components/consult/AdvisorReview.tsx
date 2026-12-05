@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/field';
 import { api, errText } from '@/lib/api';
 import { useApi } from '@/lib/useApi';
-import { cn } from '@/lib/utils';
+import { cn, riyadhDay } from '@/lib/utils';
 import { usePrefs } from '@/providers/prefs';
 import { useToast } from '@/providers/toast';
 
@@ -43,7 +43,7 @@ function Card({ a, onChanged }: { a: Item; onChanged: () => void }) {
   ];
   const allChecked = a.checkIdentity && a.checkLicense && a.checkDetails;
   const late = a.status === 'pending' && +new Date(a.reviewDeadline) < Date.now();
-  const expired = a.licenseExpiry < new Date().toISOString().slice(0, 10);
+  const expired = a.licenseExpiry <= riyadhDay();
   const statusLabel = { pending: t('قيد المراجعة', 'Pending'), approved: t('معتمد', 'Approved'), rejected: t('مرفوض', 'Rejected') }[a.status];
   return (
     <article className={cn('rounded-2xl border bg-surface p-4 md:p-5', late ? 'border-red-500' : 'border-line')}>

@@ -181,6 +181,13 @@ export const deals = sqliteTable('deals', {
   payerConfirmedAt: ts('payer_confirmed_at'),    // زر "تم التحويل"
   receiverConfirmedAt: ts('receiver_confirmed_at'), // زر "تم الاستلام"
   cancelReason: text('cancel_reason'),
+  // «لم يصلني المبلغ»: طلب المستلم، ثم توضيح الدافع بعذر وإيصال ومهلة
+  nonReceiptAt: ts('non_receipt_at'),
+  excuseCode: text('excuse_code'),               // bank_delay | limit | wrong_account | other
+  excuseNote: text('excuse_note'),
+  excuseReceiptUrl: text('excuse_receipt_url'),
+  excusedAt: ts('excused_at'),
+  excuseDueAt: ts('excuse_due_at'),
   proposedBy: text('proposed_by').references(() => user.id), // من اقترح الصفقة (الطرف الآخر هو من يقبلها)
   createdAt: createdAt(),
   updatedAt: updatedAt(),
@@ -324,3 +331,32 @@ export const consultReviews = sqliteTable('consult_reviews', {
   comment: text('comment'),
   createdAt: createdAt(),
 }, (t) => [uniqueIndex('consult_reviews_unique').on(t.sessionId, t.reviewerId), index('consult_reviews_reviewee_idx').on(t.revieweeId)]);
+
+// ---------------------------------------------------------------------
+// تنبيهات المفضلة، وبلاغات الاشتباه
+// ---------------------------------------------------------------------
+export const alerts = sqliteTable('alerts', {
+  id: id(),
+  userId: text('user_id').notNull().references(() => user.id, { onDelete: 'cascade' }),
+  propertyId: text('property_id').notNull().references(() => properties.id, { onDelete: 'cascade' }),
+  kind: text('kind').notNull(),                  // price_drop | new_offer
+  oldPrice: integer('old_price'),
+  newPrice: integer('new_price'),
+  createdAt: createdAt(),
+  readAt: ts('read_at'),
+}, (t) => [index('alerts_user_idx').on(t.userId, t.createdAt)]);
+
+export const reports = sqliteTable('reports', {
+  id: id(),
+  reporterId: text('reporter_id').notNull().references(() => user.id, { onDelete: 'cascade' }),
+  propertyId: text('property_id').notNull().references(() => properties.id, { onDelete: 'cascade' }),
+  dealId: text('deal_id').references(() => deals.id, { onDelete: 'set null' }), // فارغ = بلاغ على الإعلان نفسه
+  reason: text('reason').notNull(),              // انظر REPORT_REASONS في routes/reports.js
+  details: text('details'),
+  status: text('status').notNull().default('open'), // open | reviewing | resolved | dismissed
+  action: text('action'),                        // none | archive_listing | freeze_deal
+  adminNote: text('admin_note'),
+  createdAt: createdAt(),
+  resolvedAt: ts('resolved_at'),
+}, (t) => [index('reports_status_idx').on(t.status, t.createdAt)]);
+

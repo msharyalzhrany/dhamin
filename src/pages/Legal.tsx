@@ -1,6 +1,7 @@
-// الصفحات القانونية: سياسة الخصوصية وإخلاء المسؤولية. النص يصف ما يفعله الموقع فعلاً، وعدّله مع مستشارك القانوني قبل الإطلاق.
+// الصفحات القانونية: الخصوصية، شروط الاستخدام، وإخلاء المسؤولية. النص يصف ما يفعله الموقع فعلاً، وعدّله مع مستشارك القانوني قبل الإطلاق.
 import { Link } from 'react-router-dom';
 import { CONTACT } from '@/lib/contact';
+import { useAuth } from '@/providers/auth';
 import { usePrefs } from '@/providers/prefs';
 
 type Section = { h: [string, string]; p?: [string, string]; list?: [string, string][] };
@@ -20,7 +21,31 @@ const PRIVACY: Section[] = [
   { h: ['ما يراه المستخدمون الآخرون', 'What other users see'], p: ['يظهر للعامة اسمك الأول وتقييمك وحالة توثيقك مع إعلاناتك، ويظهر اسمك الأول مع مزايداتك. ويطّلع الطرف الآخر في الصفقة على البيانات اللازمة لإتمامها، ومنها الاسم في العقد.', 'Your first name, rating and verification status appear publicly with your listings, and your first name appears with your bids. The other party to a deal sees the details needed to complete it, including the name on the contract.'] },
   { h: ['ملفات الارتباط والتخزين', 'Cookies and storage'], p: ['نستخدم ملف ارتباط لإبقائك مسجّلاً للدخول، ونحفظ في متصفحك إعدادات اللغة والمظهر وحجم الخط. لا نستخدم ملفات ارتباط إعلانية.', 'We use a cookie to keep you signed in and store your language, appearance and text-size settings in your browser. We do not use advertising cookies.'] },
   { h: ['المساعد الذكي', 'AI assistant'], p: ['قد تُرسل الرسائل التي تكتبها للمساعد إلى خدمة Google Gemini لتوليد الرد، فلا تكتب فيها بيانات حساسة.', 'Messages you write to the assistant may be sent to Google Gemini to generate a reply, so do not include sensitive information.'] },
+  { h: ['الأمان وحوادث البيانات', 'Security and data incidents'], p: ['نحمي بياناتك بحفظ كلمات المرور مشفّرة (لا نخزّنها كنص)، وجلسة دخول في ملف ارتباط لا تقرؤه السكربتات، ورفض الطلبات القادمة من مواقع غريبة، وسياسة تقيّد مصادر السكربتات، والتحقق من المدخلات في الخادم، وتحديد عدد المحاولات.', 'We protect your data by storing passwords hashed (never as plain text), keeping your session in a cookie scripts cannot read, rejecting requests from foreign sites, restricting script sources, validating input on the server and limiting repeated attempts.'] },
+  { h: ['إذا تسرّبت البيانات', 'If data is breached'], list: [
+    ['نوقف الجلسات الفعّالة ونغيّر المفاتيح السرية.', 'We end active sessions and rotate secret keys.'],
+    ['نفرض تغيير كلمات المرور على الحسابات المتأثرة.', 'We require affected accounts to change their passwords.'],
+    ['نبلّغ المستخدمين المتأثرين بما حدث وما عليهم فعله.', 'We tell affected users what happened and what to do.'],
+    ['نبلّغ الهيئة السعودية للبيانات والذكاء الاصطناعي (سدايا) خلال 72 ساعة في الحالات التي يوجب النظام الإبلاغ عنها.', 'We notify the Saudi Data and AI Authority (SDAIA) within 72 hours where the law requires it.'],
+  ] },
   { h: ['حقوقك', 'Your choices'], p: ['تستطيع تعديل بياناتك من ملفك الشخصي. ولطلب الاطلاع على بياناتك أو حذفها تواصل معنا عبر قسم التواصل في أسفل الموقع أو من صفحة الدعم.', 'You can edit your details from your profile. To request a copy or deletion of your data, reach us through the contact section at the bottom of the site or the support page.'] },
+];
+
+const TERMS: Section[] = [
+  { h: ['القبول', 'Acceptance'], p: ['بإنشاء حساب أو استخدام ضامن فأنت توافق على هذه الشروط وعلى سياسة الخصوصية وإخلاء المسؤولية.', 'By creating an account or using Dhamin you agree to these terms, the privacy policy and the disclaimer.'] },
+  { h: ['الحساب', 'Your account'], list: [
+    ['حساب واحد للشخص، ببيانات صحيحة تخصّه.', 'One account per person, with accurate details of your own.'],
+    ['أنت مسؤول عن سرية كلمة المرور وعمّا يتم من حسابك.', 'You are responsible for your password and for activity on your account.'],
+    ['حتى 5 إعلانات نشطة و3 صفقات نشطة لكل فرد.', 'Up to 5 active listings and 3 active deals per individual.'],
+  ] },
+  { h: ['الإعلانات', 'Listings'], p: ['لا تعرض إلا عقاراً تملك حق عرضه، بسعر ووصف وصور صحيحة. يمنع المحتوى المضلل أو المسيء.', 'Only list property you are entitled to list, with accurate price, description and photos. Misleading or abusive content is not allowed.'] },
+  { h: ['الصفقات', 'Deals'], list: [
+    ['التحويل يتم بين الطرفين خارج المنصة، وضامن يوثّق التأكيدات فقط.', 'Money moves directly between the parties; Dhamin only records confirmations.'],
+    ['لا تؤكد التحويل أو الاستلام إلا بعد حدوثه فعلاً.', 'Confirm a transfer or receipt only after it actually happens.'],
+    ['الإلغاء متاح قبل تأكيد التحويل، وبعده يُرفع الأمر بتذكرة دعم.', 'You may cancel before the transfer is confirmed; afterwards open a support ticket.'],
+  ] },
+  { h: ['المزادات', 'Auctions'], p: ['المزايدة التزام بنية الشراء بالسعر المعروض، ولا يُخصم أي مبلغ.', 'A bid states your intent to buy at that price. No money is charged.'] },
+  { h: ['إيقاف الحساب', 'Suspension'], p: ['يجوز للإدارة إخفاء إعلان أو إيقاف حساب عند الاحتيال أو مخالفة هذه الشروط.', 'We may hide a listing or suspend an account for fraud or breaking these terms.'] },
 ];
 
 const DISCLAIMER: Section[] = [
@@ -35,10 +60,11 @@ const DISCLAIMER: Section[] = [
 
 function LegalPage({ title, sections }: { title: [string, string]; sections: Section[] }) {
   const { t } = usePrefs();
+  const { user } = useAuth();
   return (
     <article className="mx-auto max-w-3xl px-5 pb-20 pt-32">
       <h1 className="text-4xl font-semibold md:text-5xl">{t(...title)}</h1>
-      <p className="mt-3 text-muted">{t('آخر تحديث: نوفمبر 2026', 'Last updated: November 2026')}</p>
+      <p className="mt-3 text-muted">{t('آخر تحديث: ديسمبر 2026', 'Last updated: December 2026')}</p>
       <div className="mt-10 space-y-9">
         {sections.map((s) => (
           <section key={s.h[1]}>
@@ -49,7 +75,8 @@ function LegalPage({ title, sections }: { title: [string, string]; sections: Sec
         ))}
       </div>
       <p className="mt-12 border-t border-line pt-6 text-muted">
-        {t('للتواصل:', 'Contact:')} <a href={CONTACT.phoneHref} className="num font-medium text-brand-text">{CONTACT.phone}</a> · <Link to="/app/support" className="font-medium text-brand-text hover:underline">{t('الدعم', 'Support')}</Link>
+        {t('للتواصل:', 'Contact:')} <a href={CONTACT.phoneHref} className="num font-medium text-brand-text">{CONTACT.phone}</a> · <a href={CONTACT.whatsappHref} target="_blank" rel="noreferrer" className="font-medium text-brand-text hover:underline">{t('واتساب', 'WhatsApp')}</a> · <a href={`mailto:${CONTACT.email}`} className="font-medium text-brand-text hover:underline">{CONTACT.email}</a>
+        {user && <> · <Link to="/app/support" className="font-medium text-brand-text hover:underline">{t('تذكرة دعم', 'Support ticket')}</Link></>}
       </p>
     </article>
   );
@@ -57,6 +84,10 @@ function LegalPage({ title, sections }: { title: [string, string]; sections: Sec
 
 export function Privacy() {
   return <LegalPage title={['سياسة الخصوصية', 'Privacy Policy']} sections={PRIVACY} />;
+}
+
+export function Terms() {
+  return <LegalPage title={['شروط الاستخدام', 'Terms of Use']} sections={TERMS} />;
 }
 
 export function Disclaimer() {
