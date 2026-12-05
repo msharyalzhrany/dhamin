@@ -13,6 +13,7 @@ import { auth, trustedOrigins } from './auth.js';
 import { ApiError } from './lib/http.js';
 import { auctionsRoutes } from './routes/auctions.js';
 import { rateLimit } from './lib/rateLimit.js';
+import { rearmDemoAuctions } from './lib/demoAuctions.js';
 import { meta } from './routes/meta.js';
 import { me } from './routes/me.js';
 import { propertiesRoutes } from './routes/properties.js';
@@ -26,6 +27,10 @@ import { dashboardRoutes } from './routes/dashboard.js';
 import { assistantRoutes } from './routes/assistant.js';
 import { adminRoutes } from './routes/admin.js';
 import { consultRoutes } from './routes/consult.js';
+import { alertsRoutes } from './routes/alerts.js';
+import { reportsRoutes } from './routes/reports.js';
+import { verifyRoutes } from './routes/verify.js';
+import { callsRoutes } from './routes/calls.js';
 
 const app = new Hono();
 
@@ -94,6 +99,11 @@ app.route('/api/tickets', ticketsRoutes);
 app.route('/api/assistant', assistantRoutes);
 app.route('/api/admin', adminRoutes);
 app.route('/api/consult', consultRoutes);
+app.route('/api/alerts', alertsRoutes);
+app.route('/api/reports', reportsRoutes);
+app.use('/api/verify/*', rateLimit({ name: 'verify', max: 30 }));
+app.route('/api/verify', verifyRoutes);
+app.route('/api/calls', callsRoutes);
 
 // ---- الصور المرفوعة (/uploads/<uuid>.<ext>) — أسماؤها uuid فلا تتغير، فنخزّنها في المتصفح سنة ----
 const MIME = { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };
@@ -143,3 +153,8 @@ const port = Number(process.env.PORT ?? 3000);
 serve({ fetch: app.fetch, port }, () => {
   console.log(`\n✅ ضامن يعمل على:  http://localhost:${port}\n`);
 });
+
+// السيرفر لا يُعاد تشغيله لأيام، فنراجع مزادات العرض دورياً
+const rearm = () => rearmDemoAuctions().catch((e) => console.error('demo auctions', e));
+rearm();
+setInterval(rearm, 10 * 60_000).unref();

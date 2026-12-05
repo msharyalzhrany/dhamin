@@ -1,5 +1,6 @@
 // المفضلة /app/favorites — شبكة بطاقات العقار مع إزالة فورية (تفاؤلية)
 import { AlertCircle, Heart, Search } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { Button, LinkButton } from '@/components/ui/button';
 import { EmptyState, Skeleton } from '@/components/ui/misc';
@@ -37,6 +38,7 @@ export default function Favorites() {
       <header>
         <p className="text-xl font-bold uppercase tracking-[0.18em] text-brand-text rtl:tracking-normal">{t('محفوظاتي', 'Saved')}</p>
         <h1 className="mt-2 text-3xl font-bold tracking-tight md:text-5xl">{t('المفضلة', 'Favorites')} {data && <span className="num text-muted">({num(items.length)})</span>}</h1>
+        <p className="mt-2 text-muted">{t('ننبهك إذا نزل سعر عقار محفوظ أو وصله عرض جديد.', 'We alert you when a saved listing drops in price or gets a new offer.')} <Link to="/app/alerts" className="font-semibold text-brand-text underline underline-offset-4">{t('التنبيهات', 'Alerts')}</Link></p>
       </header>
       {loading && !data && <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-[26rem] rounded-3xl" />)}</div>}
       {error != null && !data && (

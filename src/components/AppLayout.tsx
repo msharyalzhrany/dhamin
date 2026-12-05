@@ -4,6 +4,7 @@ import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react
 import { AnimatePresence, motion } from 'motion/react';
 import { Bell, ExternalLink, Gavel, MessagesSquare, ShieldCheck, Handshake, Heart, Home, LayoutDashboard, LifeBuoy, LogOut, Menu, MessageSquare, Plus, UserRound, X } from 'lucide-react';
 import { Logo } from '@/components/Logo';
+import { AdminShell } from '@/components/admin/AdminShell';
 import { Avatar } from '@/components/Avatar';
 import { DisplayMenu, LangSwitch } from '@/components/PrefsMenu';
 import { AssistantWidget } from '@/components/AssistantWidget';
@@ -15,11 +16,11 @@ import { api } from '@/lib/api';
 import { cn } from '@/lib/utils';
 
 export function RequireAuth() {
-  const { user, loading } = useAuth();
+  const { user, me, loading } = useAuth();
   const loc = useLocation();
   if (loading) return <div className="grid min-h-screen place-items-center"><Spinner className="size-8" /></div>;
   if (!user) return <Navigate to={`/login?next=${encodeURIComponent(loc.pathname + loc.search)}`} replace />;
-  return <AppLayout />;
+  return me?.isAdmin ? <AdminShell /> : <AppLayout />;
 }
 
 function useUnread() {
@@ -34,12 +35,26 @@ function useUnread() {
   return n;
 }
 
+function useAlertCount(path: string) {
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    let alive = true;
+    const load = () => api<{ unread: number }>('/alerts').then((r) => alive && setN(r.unread)).catch(() => {});
+    load();
+    const id = setInterval(load, 15000);
+    window.addEventListener('dhamin:alerts-read', load);
+    return () => { alive = false; clearInterval(id); window.removeEventListener('dhamin:alerts-read', load); };
+  }, [path]);
+  return n;
+}
+
 function AppLayout() {
   const { t, num } = usePrefs();
   const { user, me, signOut } = useAuth();
   const nav = useNavigate();
   const loc = useLocation();
   const unread = useUnread();
+  const alertCount = useAlertCount(loc.pathname);
   const [drawer, setDrawer] = useState(false);
   useEffect(() => { setDrawer(false); window.scrollTo(0, 0); }, [loc.pathname]);
 
@@ -47,6 +62,7 @@ function AppLayout() {
     { label: t('الرئيسية', 'Overview'), items: [
       { to: '/app', end: true, icon: LayoutDashboard, label: t('لوحة التحكم', 'Dashboard') },
       { to: '/app/messages', icon: MessageSquare, label: t('الرسائل', 'Messages'), badge: unread },
+      { to: '/app/alerts', icon: Bell, label: t('التنبيهات', 'Alerts'), badge: alertCount },
       { to: '/app/consult', icon: MessagesSquare, label: t('الاستشارات', 'Consultations'), badge: me?.consultRequests },
     ] },
     { label: t('أعمالي', 'My business'), items: [
@@ -58,7 +74,6 @@ function AppLayout() {
     { label: t('الحساب', 'Account'), items: [
       { to: '/app/profile', icon: UserRound, label: t('ملفي الشخصي', 'My profile') },
       { to: '/app/support', icon: LifeBuoy, label: t('الدعم', 'Support') },
-      ...(me?.isAdmin ? [{ to: '/app/admin', icon: ShieldCheck, label: t('لوحة الأدمن', 'Admin') }] : []),
     ] },
   ] as { label: string; items: { to: string; end?: boolean; icon: typeof Home; label: string; badge?: number }[] }[];
   const current = groups.flatMap((g) => g.items).filter((i) => (i.end ? loc.pathname === i.to : loc.pathname.startsWith(i.to))).pop();
@@ -125,7 +140,7 @@ function AppLayout() {
           <p className="truncate font-display text-lg font-semibold">{current?.label ?? t('لوحة التحكم', 'Dashboard')}</p>
         </div>
         <Link to="/app/properties/new" className={buttonStyles('primary', 'sm', 'hidden sm:inline-flex')}><Plus className="size-4" />{t('إضافة عقار', 'Add property')}</Link>
-        <Link to="/app/messages" aria-label={t('الرسائل', 'Messages')} className="relative grid size-10 place-items-center rounded-lg hover:bg-surface-2"><Bell className="size-5" />{unread > 0 && <span className="num absolute end-1 top-1 grid min-w-4 place-items-center rounded-full bg-accent-fill px-1 text-xs font-bold text-white">{unread}</span>}</Link>
+        <Link to="/app/alerts" aria-label={alertCount ? t(`التنبيهات: ${alertCount} جديدة`, `Alerts: ${alertCount} new`) : t('التنبيهات', 'Alerts')} className="relative grid size-10 place-items-center rounded-lg hover:bg-surface-2"><Bell className="size-5" />{alertCount > 0 && <span className="num absolute end-1 top-1 grid min-w-4 place-items-center rounded-full bg-accent-fill px-1 text-xs font-bold text-white">{alertCount}</span>}</Link>
         <div className="hidden items-center gap-1 sm:flex"><LangSwitch /><DisplayMenu /></div>
         <Link to="/app/profile" aria-label={t('ملفي', 'Profile')}><Avatar name={user?.name} src={me?.profile.avatarUrl} className="size-10" /></Link>
       </div>

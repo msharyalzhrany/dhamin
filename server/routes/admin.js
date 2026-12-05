@@ -5,8 +5,10 @@ import { Hono } from 'hono';
 import { z } from 'zod';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { and, desc, count, eq, or, inArray } from 'drizzle-orm';
-import { db, user, properties, deals, conversations, messages, tickets, advisors, advisorDocuments } from '../db/index.js';
+import { and, desc, count, eq, or, inArray, gte, sum } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/sqlite-core';
+import { db, user, properties, deals, conversations, messages, tickets, advisors, advisorDocuments, reports, favorites, propertyViews } from '../db/index.js';
+import { OPEN_STATUSES, systemMessage } from '../lib/dealLogic.js';
 import { ApiError, requireAuth, readJson, parse, isAdmin } from '../lib/http.js';
 import { PRIVATE_DIR, removeDocFiles } from './consult.js';
 
@@ -18,16 +20,65 @@ adminRoutes.use('*', requireAuth, async (c, next) => {
   await next();
 });
 
+const DAY = 86_400_000;
+const riyadhDay = (d) => new Date(+d + 3 * 3_600_000).toISOString().slice(0, 10);
+
+// أرقام الرسوم: آخر 14 يوماً (بتوقيت الرياض) + توزيع الصفقات والإعلانات
+async function stats() {
+  const days = Array.from({ length: 14 }, (_, i) => riyadhDay(Date.now() - (13 - i) * DAY));
+  const since = new Date(Date.parse(`${days[0]}T00:00:00+03:00`));
+  const perDay = async (t) => {
+    const rows = await db.select({ at: t.createdAt }).from(t).where(gte(t.createdAt, since));
+    const m = new Map(days.map((d) => [d, 0]));
+    for (const r of rows) { const k = riyadhDay(r.at); if (m.has(k)) m.set(k, m.get(k) + 1); }
+    return days.map((date) => ({ date, n: m.get(date) }));
+  };
+  const group = (t, col, where) => db.select({ key: col, n: count() }).from(t).where(where).groupBy(col).orderBy(desc(count()));
+  const total = async (t, where) => (await db.select({ n: count() }).from(t).where(where))[0].n;
+  const [done] = await db.select({ v: sum(deals.agreedPrice), n: count() }).from(deals).where(eq(deals.status, 'completed'));
+  return {
+    series: { users: await perDay(user), listings: await perDay(properties), views: await perDay(propertyViews) },
+    dealsByStatus: await group(deals, deals.status),
+    listingsByType: await group(properties, properties.listingType, eq(properties.status, 'active')),
+    topDistricts: (await group(properties, properties.district, eq(properties.status, 'active'))).slice(0, 6),
+    activeListings: await total(properties, eq(properties.status, 'active')),
+    openReports: await total(reports, inArray(reports.status, ['open', 'reviewing'])),
+    openTickets: await total(tickets, inArray(tickets.status, ['open', 'in_review'])),
+    pendingAdvisors: await total(advisors, and(eq(advisors.status, 'pending'), eq(advisors.isDemo, false))),
+    favorites: await total(favorites),
+    completedDeals: done.n,
+    completedValue: Number(done.v ?? 0),
+  };
+}
+
+// أعداد ما ينتظر المشرف (للشارات في الشريط الجانبي)
+adminRoutes.get('/badges', async (c) => {
+  const total = async (t, where) => (await db.select({ n: count() }).from(t).where(where))[0].n;
+  return c.json({
+    reports: await total(reports, inArray(reports.status, ['open', 'reviewing'])),
+    tickets: await total(tickets, inArray(tickets.status, ['open', 'in_review'])),
+    advisors: await total(advisors, and(eq(advisors.status, 'pending'), eq(advisors.isDemo, false))),
+  });
+});
+
+adminRoutes.patch('/tickets/:id', async (c) => {
+  const { status } = parse(z.object({ status: z.enum(['open', 'in_review', 'resolved', 'closed']) }), await readJson(c));
+  const r = await db.update(tickets).set({ status }).where(eq(tickets.id, c.req.param('id'))).returning({ id: tickets.id });
+  if (!r.length) throw new ApiError(404, 'NOT_FOUND', 'التذكرة غير موجودة');
+  return c.json({ ok: true });
+});
+
 adminRoutes.get('/overview', async (c) => {
   const n = async (t) => (await db.select({ n: count() }).from(t))[0].n;
   const [users, props, dls, tks] = await Promise.all([
     db.select({ id: user.id, name: user.name, email: user.email, phone: user.phone, accountType: user.accountType, createdAt: user.createdAt }).from(user).orderBy(desc(user.createdAt)).limit(200),
-    db.select({ id: properties.id, title: properties.title, listingType: properties.listingType, propertyType: properties.propertyType, district: properties.district, price: properties.price, status: properties.status, createdAt: properties.createdAt }).from(properties).orderBy(desc(properties.createdAt)).limit(200),
+    db.select({ id: properties.id, ownerId: properties.ownerId, title: properties.title, listingType: properties.listingType, propertyType: properties.propertyType, district: properties.district, price: properties.price, status: properties.status, createdAt: properties.createdAt }).from(properties).orderBy(desc(properties.createdAt)).limit(200),
     db.select({ id: deals.id, kind: deals.kind, status: deals.status, agreedPrice: deals.agreedPrice, ownerId: deals.ownerId, counterpartyId: deals.counterpartyId, createdAt: deals.createdAt }).from(deals).orderBy(desc(deals.createdAt)).limit(200),
-    db.select({ id: tickets.id, subject: tickets.subject, status: tickets.status, userId: tickets.userId, createdAt: tickets.createdAt }).from(tickets).orderBy(desc(tickets.createdAt)).limit(100),
+    db.select({ id: tickets.id, subject: tickets.subject, body: tickets.body, dealId: tickets.dealId, status: tickets.status, userId: tickets.userId, createdAt: tickets.createdAt }).from(tickets).orderBy(desc(tickets.createdAt)).limit(100),
   ]);
   return c.json({
-    counts: { users: await n(user), properties: await n(properties), deals: await n(deals), conversations: await n(conversations), messages: await n(messages), tickets: await n(tickets) },
+    counts: { users: await n(user), properties: await n(properties), deals: await n(deals), conversations: await n(conversations), messages: await n(messages), tickets: await n(tickets), reports: await n(reports) },
+    stats: await stats(),
     users, properties: props, deals: dls, tickets: tks,
   });
 });
@@ -162,5 +213,47 @@ adminRoutes.post('/advisors/:id/reject', async (c) => {
   const { reason } = parse(z.object({ reason: z.string().trim().min(5, 'اكتب سبب الرفض').max(300) }), await readJson(c));
   const r = await db.update(advisors).set({ status: 'rejected', rejectReason: reason, reviewedBy: c.get('user').id, reviewedAt: new Date() }).where(eq(advisors.userId, c.req.param('id'))).returning({ id: advisors.userId });
   if (!r.length) throw new ApiError(404, 'NOT_FOUND', 'الطلب غير موجود');
+  return c.json({ ok: true });
+});
+
+// ---------------- بلاغات الاشتباه ----------------
+adminRoutes.get('/reports', async (c) => {
+  const owner = alias(user, 'owner');
+  const rows = await db.select({
+    r: reports, reporter: user.name, ownerId: owner.id, ownerName: owner.name,
+    title: properties.title, propertyStatus: properties.status, dealStatus: deals.status, price: deals.agreedPrice,
+  }).from(reports)
+    .innerJoin(user, eq(user.id, reports.reporterId))
+    .innerJoin(properties, eq(properties.id, reports.propertyId))
+    .innerJoin(owner, eq(owner.id, properties.ownerId))
+    .leftJoin(deals, eq(deals.id, reports.dealId))
+    .orderBy(desc(reports.createdAt)).limit(200);
+  // تكرار البلاغات على نفس المالك مؤشر خطر
+  const againstOwner = new Map();
+  for (const x of rows) if (x.r.status !== 'dismissed') againstOwner.set(x.ownerId, (againstOwner.get(x.ownerId) ?? 0) + 1);
+  const items = rows.map(({ r, ...x }) => ({ ...r, ...x, againstOwner: againstOwner.get(x.ownerId) ?? 0 }));
+  items.sort((a, b) => Number(['open', 'reviewing'].includes(b.status)) - Number(['open', 'reviewing'].includes(a.status)));
+  return c.json({ items });
+});
+
+const decision = z.object({
+  status: z.enum(['reviewing', 'resolved', 'dismissed']),
+  action: z.enum(['none', 'archive_listing', 'freeze_deal']).default('none'),
+  note: z.string().trim().max(300).optional(),
+}).refine((v) => v.action === 'none' || v.status === 'resolved', { message: 'الإجراء يكون مع إغلاق البلاغ', path: ['action'] });
+
+adminRoutes.patch('/reports/:id', async (c) => {
+  const b = parse(decision, await readJson(c));
+  const [r] = await db.select().from(reports).where(eq(reports.id, c.req.param('id')));
+  if (!r) throw new ApiError(404, 'NOT_FOUND', 'البلاغ غير موجود');
+  if (['resolved', 'dismissed'].includes(r.status)) throw new ApiError(409, 'BAD_STATE', 'البلاغ مغلق');
+  if (b.action === 'archive_listing') await db.update(properties).set({ status: 'archived' }).where(eq(properties.id, r.propertyId));
+  if (b.action === 'freeze_deal') {
+    const [d] = r.dealId ? await db.select().from(deals).where(eq(deals.id, r.dealId)) : [];
+    if (!d || !OPEN_STATUSES.includes(d.status)) throw new ApiError(409, 'BAD_STATE', 'لا توجد صفقة جارية لتجميدها');
+    await db.update(deals).set({ status: 'disputed' }).where(eq(deals.id, d.id));
+    if (d.conversationId) await systemMessage(d.conversationId, c.get('user').id, 'جمّد فريق ضامن هذه الصفقة للمراجعة بعد بلاغ. لا تحوّل أي مبلغ.');
+  }
+  await db.update(reports).set({ status: b.status, action: b.action, adminNote: b.note || null, resolvedAt: b.status === 'reviewing' ? null : new Date() }).where(eq(reports.id, r.id));
   return c.json({ ok: true });
 });

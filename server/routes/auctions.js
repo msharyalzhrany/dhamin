@@ -1,9 +1,10 @@
 // المزادات: عرض عام، إنشاء مزاد على عقار بيع يملكه المستخدم، والمزايدة حتى انتهاء الوقت
+import { notifyFavorites } from '../lib/alerts.js';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import { and, desc, eq, inArray } from 'drizzle-orm';
 import { db, auctions, bids, properties, user } from '../db/index.js';
-import { requireAuth, readJson, parse, ApiError } from '../lib/http.js';
+import { requireAuth, readJson, parse, ApiError, notAdmin } from '../lib/http.js';
 import { mediaSummary } from '../lib/dealLogic.js';
 
 export const auctionsRoutes = new Hono();
@@ -85,7 +86,7 @@ const createSchema = z.object({
 });
 
 // POST /api/auctions — إنشاء مزاد على عقار بيع نشط يملكه المستخدم
-auctionsRoutes.post('/', requireAuth, async (c) => {
+auctionsRoutes.post('/', requireAuth, notAdmin, async (c) => {
   const u = c.get('user');
   const body = parse(createSchema, await readJson(c));
   const [p] = await db.select().from(properties).where(and(eq(properties.id, body.propertyId), eq(properties.ownerId, u.id)));
@@ -101,11 +102,11 @@ auctionsRoutes.post('/', requireAuth, async (c) => {
 });
 
 // POST /api/auctions/:id/bids — مزايدة (داخل معاملة حتى لا تتجاوز مزايدتان بعضهما)
-auctionsRoutes.post('/:id/bids', requireAuth, async (c) => {
+auctionsRoutes.post('/:id/bids', requireAuth, notAdmin, async (c) => {
   const u = c.get('user');
   const { amount } = parse(z.object({ amount: z.number().int().positive() }), await readJson(c));
   const id = c.req.param('id');
-  await db.transaction(async (tx) => {
+  const a = await db.transaction(async (tx) => {
     const [row] = await tx.select({ auction: auctions, status: properties.status }).from(auctions).innerJoin(properties, eq(properties.id, auctions.propertyId)).where(eq(auctions.id, id));
     if (!row) throw new ApiError(404, 'NOT_FOUND', 'المزاد غير موجود');
     const a = row.auction;
@@ -116,6 +117,8 @@ auctionsRoutes.post('/:id/bids', requireAuth, async (c) => {
     const min = top ? top.amount + a.minIncrement : a.startPrice;
     if (amount < min) throw new ApiError(400, 'BID_TOO_LOW', `أقل مزايدة مقبولة الآن ${min.toLocaleString('en-US')} ريال`);
     await tx.insert(bids).values({ auctionId: id, bidderId: u.id, amount });
+    return a;
   });
+  await notifyFavorites(a.propertyId, 'new_offer', { exclude: [u.id, a.ownerId], newPrice: amount });
   return c.json({ ok: true }, 201);
 });

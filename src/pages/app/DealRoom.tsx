@@ -5,6 +5,7 @@ import { Link, useParams } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { ArrowLeft, Ban, ChevronLeft, FileText, LifeBuoy, MessageSquare, Phone, ShieldCheck, Star, Wallet } from 'lucide-react';
 import { Avatar } from '@/components/Avatar';
+import { ReportButton } from '@/components/ReportButton';
 import { PropertyImage } from '@/components/PropertyImage';
 import { Button, buttonStyles } from '@/components/ui/button';
 import { EmptyState, Skeleton } from '@/components/ui/misc';
@@ -74,6 +75,10 @@ function Room({ deal, crumbs, changed, cancelOpen, setCancelOpen }: { deal: Deal
     if (deal.contract.signedAt) ev.push({ at: deal.contract.signedAt, label: t('اكتمل التوقيع وخُتم العقد', 'Both signed, contract sealed') });
   }
   if (deal.payerConfirmedAt) ev.push({ at: deal.payerConfirmedAt, label: t(`${first(payer.name)} أكّد التحويل`, `${first(payer.name)} confirmed the transfer`) });
+  if (deal.nonReceipt) {
+    ev.push({ at: deal.nonReceipt.at, label: t(`${first(receiver.name)} أبلغ بعدم وصول المبلغ`, `${first(receiver.name)} reported the money missing`) });
+    if (deal.nonReceipt.excusedAt) ev.push({ at: deal.nonReceipt.excusedAt, label: t(`${first(payer.name)} أرسل توضيحاً`, `${first(payer.name)} sent an explanation`) });
+  }
   if (deal.receiverConfirmedAt) ev.push({ at: deal.receiverConfirmedAt, label: t(`${first(receiver.name)} أكّد الاستلام`, `${first(receiver.name)} confirmed receipt`) });
   if (deal.status === 'completed') ev.push({ at: deal.receiverConfirmedAt ?? deal.updatedAt, label: t('اكتملت الصفقة', 'Deal completed') });
   if (deal.status === 'cancelled') ev.push({ at: deal.updatedAt, label: t('أُلغيت الصفقة', 'Deal cancelled'), note: deal.cancelReason ?? undefined });
@@ -180,6 +185,8 @@ function Room({ deal, crumbs, changed, cancelOpen, setCancelOpen }: { deal: Deal
               ))}
             </ol>
           </Card>
+
+          <ReportButton dealId={deal.id} />
 
           <Card title={t('إجراءات أخرى', 'Other actions')} className="flex flex-col gap-2.5">
             <Link to={`/app/messages/${deal.conversationId}`} className={buttonStyles('outline', 'md', 'w-full')}><MessageSquare className="size-4" />{t('فتح المحادثة', 'Open chat')}</Link>

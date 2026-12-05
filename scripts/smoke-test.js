@@ -18,6 +18,7 @@ function check(name, cond, extra) {
   if (cond) { pass++; console.log(`PASS  ${name}`); }
   else { fail++; console.log(`FAIL  ${name}`, extra !== undefined ? `\n      -> ${typeof extra === 'string' ? extra : JSON.stringify(extra)}` : ''); }
 }
+const CALL = { callKey: '1' }; // ضغط 1 في مكالمة التأكيد
 const section = (t) => console.log(`\n=== ${t} ===`);
 
 class Client {
@@ -29,7 +30,9 @@ class Client {
     let body;
     if (json !== undefined) { h['content-type'] = 'application/json'; body = JSON.stringify(json); }
     if (form) body = form;
-    const res = await fetch(BASE + path, { method, headers: h, body, redirect: 'manual' });
+    const send = () => fetch(BASE + path, { method, headers: h, body, redirect: 'manual' });
+    // بعد رفض طلب كبير (413) قد يُغلق الاتصال المعاد استخدامه، فنعيد القراءة مرة واحدة
+    const res = await send().catch((e) => { if (method !== 'GET') throw e; return send(); });
     for (const sc of res.headers.getSetCookie?.() ?? []) {
       const [pair] = sc.split(';');
       const i = pair.indexOf('=');
@@ -73,10 +76,11 @@ if (!(await alive())) {
     UPLOAD_DIR: './data/smoke-uploads',
     BETTER_AUTH_SECRET: process.env.BETTER_AUTH_SECRET || randomBytes(32).toString('hex'),
     GEMINI_API_KEY: '', // نختبر مسار FAQ
+    ADMIN_EMAILS: `admin-${RUN}@test.dev`,
   };
   cleanup = () => {
     child?.kill();
-    for (const f of ['data/smoke.db', 'data/smoke.db-wal', 'data/smoke.db-shm', 'data/smoke.db-journal']) rmSync(f, { force: true });
+    for (const f of ['data/smoke.db', 'data/smoke.db-wal', 'data/smoke.db-shm', 'data/smoke.db-journal']) try { rmSync(f, { force: true }); } catch { /* ويندوز يبقيه مقفلاً لحظات، ويُحذف في التشغيل التالي */ }
     rmSync('data/smoke-uploads', { recursive: true, force: true });
   };
   cleanup();
@@ -94,6 +98,36 @@ try {
   console.log('FAIL  استثناء غير متوقع', e);
 }
 cleanup();
+section('المكالمة الحقيقية (Twilio وهمي)');
+{
+  Object.assign(process.env, { TWILIO_ACCOUNT_SID: 'ACtest', TWILIO_AUTH_TOKEN: 'test-token', TWILIO_FROM: '+15005550006', PUBLIC_URL: 'https://calls.test' });
+  const P = await import('../server/lib/phoneCall.js');
+  const realFetch = globalThis.fetch;
+  let sent;
+  globalThis.fetch = async (url, o) => { sent = { url, body: o.body }; return { ok: true }; };
+  const start = () => P.startCall({ userId: 'u1', phone: '+966500000000', dealId: 'd1', step: 'transfer', ask: 'اختبار <&>' });
+  const answer = (id, Digits) => { const params = { Digits }; return P.handleWebhook(id, params, P.twilioSignature('test-token', `https://calls.test/api/calls/${id}`, params)); };
+  const id = await start();
+  check('المكالمة تُرسل لجوال المستخدم', sent.body.get('To') === '+966500000000' && sent.body.get('Twiml').includes(`/api/calls/${id}`) && !sent.body.get('Twiml').includes('<&>'));
+  check('مكالمة واحدة جارية لكل مستخدم', (await start()) === id);
+  let rejected = false;
+  try { P.handleWebhook(id, { Digits: '1' }, 'forged'); } catch (e) { rejected = e.status === 403; }
+  check('توقيع مزور يُرفض', rejected && P.callStatus(id, 'u1') === 'calling');
+  check('لا تأكيد قبل الضغط', !P.useConfirmedCall(id, 'u1', 'd1', 'transfer'));
+  answer(id, '1');
+  check('الضغط على 1 يؤكد', P.callStatus(id, 'u1') === 'confirmed' && P.callStatus(id, 'u2') === null);
+  check('التأكيد لا ينفع لخطوة أخرى', !P.useConfirmedCall(id, 'u1', 'd1', 'receipt'));
+  check('التأكيد يُستخدم مرة واحدة', P.useConfirmedCall(id, 'u1', 'd1', 'transfer') && !P.useConfirmedCall(id, 'u1', 'd1', 'transfer'));
+  const id2 = await start();
+  answer(id2, '2');
+  check('الضغط على 2 يلغي', P.callStatus(id2, 'u1') === 'cancelled');
+  globalThis.fetch = async () => ({ ok: false, status: 400, json: async () => ({ code: 21215 }) });
+  let failed = false;
+  try { await start(); } catch (e) { failed = e.code === 'CALL_FAILED'; }
+  check('فشل Twilio يظهر خطأ واضحاً', failed);
+  globalThis.fetch = realFetch;
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
 
@@ -333,26 +367,59 @@ async function main() {
   check('توقيع ثانٍ لنفس الشخص → 409', r.status === 409 && code(r) === 'ALREADY_SIGNED', r.data);
   r = await B.get(`/api/deals/${DS}`);
   check('nextAction=wait_signature بعد توقيعي', r.data.nextAction === 'wait_signature');
-  r = await B.post(`/api/deals/${DS}/confirm-transfer`);
+  r = await B.post(`/api/deals/${DS}/confirm-transfer`, CALL);
   check('تحويل قبل اكتمال التوقيع → 409', r.status === 409);
   r = await A.post(`/api/deals/${DS}/sign`, { signedName: 'خالد العتيبي' });
   check('توقيع الثاني → allSigned', r.status === 200 && r.data.allSigned === true, r.data);
   r = await A.get(`/api/deals/${DS}`);
   check('العقد signed + توقيعان + status=awaiting_transfer', r.data.status === 'awaiting_transfer' && r.data.contract.status === 'signed' && r.data.contract.signedAt && r.data.contract.signatures.length === 2 && r.data.nextAction === 'wait_transfer', r.data.contract?.signatures);
-  r = await A.post(`/api/deals/${DS}/confirm-transfer`);
+  r = await A.post(`/api/deals/${DS}/confirm-transfer`, CALL);
   check('المستلم يؤكد التحويل → 403', r.status === 403);
-  r = await B.post(`/api/deals/${DS}/confirm-receipt`);
+  r = await B.post(`/api/deals/${DS}/confirm-receipt`, CALL);
   check('استلام قبل التحويل → 403', r.status === 403);
   r = await B.post(`/api/deals/${DS}/confirm-transfer`);
+  check('تأكيد التحويل بدون مكالمة → 400 CALL_REQUIRED', r.status === 400 && code(r) === 'CALL_REQUIRED', r.data);
+  r = await B.post('/api/calls', { dealId: DS, step: 'transfer' });
+  check('بلا إعداد Twilio لا اتصال حقيقي (محاكاة)', r.status === 409 && code(r) === 'CALLS_OFF', r.data);
+  r = await B.post('/api/calls/none', {});
+  check('رد مكالمة بلا توقيع → 403', r.status === 403, r.data);
+  r = await B.post(`/api/deals/${DS}/confirm-transfer`, { callKey: '2' });
+  check('الضغط على غير 1 → 400', r.status === 400 && code(r) === 'CALL_REQUIRED', r.data);
+  r = await B.post(`/api/deals/${DS}/confirm-transfer`, CALL);
   check('تأكيد التحويل (الدافع)', r.status === 200 && r.data.status === 'awaiting_receipt', r.data);
+  r = await B.post(`/api/deals/${DS}/not-received`);
+  check('«لم يصلني» من الدافع → 403', r.status === 403);
+  r = await A.post(`/api/deals/${DS}/not-received`);
+  check('«لم يصلني» من المستلم', r.status === 200, r.data);
+  r = await A.post(`/api/deals/${DS}/not-received`);
+  check('طلب مكرر → 409', r.status === 409 && code(r) === 'EXCUSE_PENDING', r.data);
+  r = await B.post(`/api/deals/${DS}/excuse`, { code: 'other', hours: 24 });
+  check('«سبب آخر» بلا نص → 400', r.status === 400, r.data);
+  r = await B.post(`/api/deals/${DS}/excuse`, { code: 'limit', hours: 5 });
+  check('مهلة غير مسموحة → 400', r.status === 400, r.data);
+  r = await B.post(`/api/deals/${DS}/excuse`, { code: 'bank_delay', hours: 48 });
+  check('توضيح الدافع', r.status === 200, r.data);
+  r = await A.get(`/api/deals/${DS}`);
+  check('المهلة في المستقبل', r.data.nonReceipt?.code === 'bank_delay' && Date.parse(r.data.nonReceipt.dueAt) > Date.now(), r.data.nonReceipt);
+  r = await A.post(`/api/deals/${DS}/not-received`);
+  check('طلب جديد قبل انتهاء المهلة → 409', r.status === 409 && code(r) === 'DUE_NOT_REACHED', r.data);
   r = await B.post(`/api/deals/${DS}/cancel`, { reason: 'غيّرت رأيي' });
   check('إلغاء بعد التحويل → 409 USE_TICKET', r.status === 409 && code(r) === 'USE_TICKET', r.data);
-  r = await B.post(`/api/deals/${DS}/confirm-receipt`);
+  r = await B.post(`/api/deals/${DS}/confirm-receipt`, CALL);
   check('الدافع يؤكد الاستلام → 403', r.status === 403);
-  r = await A.post(`/api/deals/${DS}/confirm-receipt`);
+  r = await A.post(`/api/deals/${DS}/confirm-receipt`, CALL);
   check('تأكيد الاستلام → completed', r.status === 200 && r.data.status === 'completed', r.data);
   r = await anon.get(`/api/properties/${PS}`);
   check('العقار صار closed', r.data.status === 'closed');
+  check('ويظهر «مباع»', r.data.outcome === 'sold', r.data.outcome);
+  r = await A.patch(`/api/properties/${PS}`, { status: 'active' });
+  check('إعادة عرض عقار مباع → 409', r.status === 409 && code(r) === 'ALREADY_SOLD', r.data);
+  r = await anon.get('/api/properties?amenity=parking,pool');
+  check('فلتر بأكثر من مرفق', r.status === 200 && r.data.items.every((x) => x.amenities.includes('parking') && x.amenities.includes('pool')), r.data);
+  r = await anon.get('/api/properties?amenity=nope');
+  check('مرفق مجهول → 400', r.status === 400);
+  r = await anon.get('/api/properties/district-counts');
+  check('عدد الإعلانات لكل حي', r.status === 200 && typeof r.data === 'object' && !r.data.error, r.data);
   r = await A.post(`/api/deals/${DS}/cancel`, { reason: 'تجربة إلغاء' });
   check('إلغاء صفقة مكتملة → 409', r.status === 409);
   r = await A.get(`/api/deals/${DS}`);
@@ -431,14 +498,14 @@ async function main() {
   check('snapshot الاستثمار: investment.expectedReturnPct', r.data.contract.snapshot.investment?.expectedReturnPct === 8.5 && r.data.contract.snapshot.templateType === 'invest', r.data.contract?.snapshot);
   await A.post(`/api/deals/${DI}/sign`, { signedName: 'خالد العتيبي' });
   await B.post(`/api/deals/${DI}/sign`, { signedName: 'سارة الغامدي' });
-  await B.post(`/api/deals/${DI}/confirm-transfer`);
+  await B.post(`/api/deals/${DI}/confirm-transfer`, CALL);
   r = await C.post('/api/tickets', { subject: 'مشكلة', body: 'مشكلة في صفقة ليست لي', dealId: DI });
   check('تذكرة بصفقة ليست لي → 404', r.status === 404, r.data);
   r = await B.post('/api/tickets', { subject: 'المستلم لا يرد', body: 'حوّلت المبلغ ولم يؤكد المستلم', dealId: DI });
   check('فتح تذكرة بصفقة → 201', r.status === 201 && r.data.status === 'open', r.data);
   r = await B.get(`/api/deals/${DI}`);
   check('الصفقة صارت disputed', r.data.status === 'disputed' && r.data.nextAction === null);
-  r = await A.post(`/api/deals/${DI}/confirm-receipt`);
+  r = await A.post(`/api/deals/${DI}/confirm-receipt`, CALL);
   check('تأكيد استلام على صفقة متنازع عليها → 409', r.status === 409);
   r = await A.get(`/api/conversations/${CI}/messages`);
   check('رسالة نظام عن التذكرة', r.data.items.some((m) => m.kind === 'system' && m.body.includes('تذكرة')));
@@ -455,8 +522,8 @@ async function main() {
   await A.post(`/api/deals/${DI2}/accept`);
   await A.post(`/api/deals/${DI2}/sign`, { signedName: 'خالد العتيبي' });
   await C.post(`/api/deals/${DI2}/sign`, { signedName: 'نورة الزهراني' });
-  await C.post(`/api/deals/${DI2}/confirm-transfer`);
-  r = await A.post(`/api/deals/${DI2}/confirm-receipt`);
+  await C.post(`/api/deals/${DI2}/confirm-transfer`, CALL);
+  r = await A.post(`/api/deals/${DI2}/confirm-receipt`, CALL);
   check('صفقة استثمار مكتملة', r.status === 200 && r.data.status === 'completed', r.data);
   r = await anon.get(`/api/properties/${PI}`);
   check('raisedAmount زاد 30000 والعقار active', r.data.investment.raisedAmount === 30_000 && r.data.status === 'active' && r.data.investment.progressPct === 3, r.data.investment);
@@ -522,6 +589,98 @@ async function main() {
   r = await B.get('/api/deals');
   const done = r.data.items.find((x) => x.id === DS);
   check('عنصر صفقة مكتملة: contractNumber و other باسم كامل و nextAction=null', done.contractNumber === contractNo && done.other.name === 'خالد العتيبي' && done.nextAction === null, done);
+
+  section('حالة الاتصال، تنبيهات المفضلة، البلاغات، لوحة الأدمن، التحقق من العقد');
+  r = await A.get('/api/properties/mine');
+  await A.req('PATCH', `/api/properties/${(r.data.items ?? r.data).find((x) => x.status === 'active').id}`, { json: { status: 'closed' } }); // المالك عند حدّ 5 إعلانات
+  r = await A.post('/api/properties', { listingType: 'sale', propertyType: 'apartment', usage: 'residential', title: 'شقة اختبار التنبيهات', price: 800_000, district: 'al-rawdah' });
+  const PF = r.data.id;
+  check('إعلان جديد للاختبار', r.status === 201, r.data);
+  await C.post(`/api/properties/${PF}/favorite`);
+  await A.req('PATCH', `/api/properties/${PF}`, { json: { price: 700_000 } });
+  await A.req('PATCH', `/api/properties/${PF}`, { json: { price: 750_000 } });
+  r = await C.get('/api/alerts');
+  check('انخفاض السعر → تنبيه واحد (والرفع لا ينبّه)', r.data.unread === 1 && r.data.items[0].kind === 'price_drop' && r.data.items[0].oldPrice === 800_000 && r.data.items[0].newPrice === 700_000, r.data);
+  r = await A.post('/api/auctions', { propertyId: PF, startPrice: 600_000, minIncrement: 1000, days: 1 });
+  const AU = r.data.id;
+  await B.post(`/api/auctions/${AU}/bids`, { amount: 600_000 });
+  r = await C.get('/api/alerts');
+  check('مزايدة → تنبيه عرض جديد بالمبلغ', r.data.unread === 2 && r.data.items.some((x) => x.kind === 'new_offer' && x.newPrice === 600_000), r.data);
+  r = await B.get('/api/deals');
+  for (const x of r.data.items.filter((d) => ['negotiating', 'awaiting_signatures', 'awaiting_transfer'].includes(d.status))) await B.post(`/api/deals/${x.id}/cancel`, { reason: 'إفساح حد الصفقات للاختبار' });
+  r = await B.post('/api/conversations', { propertyId: PF });
+  const CF = r.data.id;
+  r = await B.post('/api/deals', { conversationId: CF, agreedPrice: 640_000 });
+  const DF = r.data.id;
+  check('اقتراح صفقة على الإعلان الجديد', r.status === 201, r.data);
+  r = await C.get('/api/alerts');
+  check('عرض صفقة → تنبيه بدون السعر الخاص، ولا يتكرر', r.data.unread === 2 && r.data.items.find((x) => x.kind === 'new_offer').newPrice === null, r.data);
+  r = await B.get('/api/alerts');
+  check('غير الحافظ لا يصله تنبيه', r.data.items.length === 0, r.data);
+  await C.post('/api/alerts/read');
+  r = await C.get('/api/alerts');
+  check('تعليم التنبيهات مقروءة', r.data.unread === 0);
+
+  r = await A.get(`/api/conversations/${CF}/messages`);
+  check('الحضور: الطرف الذي لم يفتح المحادثة = left', r.data.presence === 'left', r.data.presence);
+  r = await B.get(`/api/conversations/${CF}/messages`);
+  check('الحضور: online + علامة القراءة', r.data.presence === 'online', r.data);
+  await A.post(`/api/conversations/${CF}/leave`);
+  r = await B.get(`/api/conversations/${CF}/messages`);
+  check('الحضور: بعد المغادرة left', r.data.presence === 'left', r.data.presence);
+  r = await C.post(`/api/conversations/${CF}/leave`);
+  check('مغادرة محادثة ليست لي → 403', r.status === 403);
+
+  r = await B.post('/api/reports', { propertyId: PF, reason: 'fake_listing' });
+  check('بلاغ على إعلان → 201', r.status === 201, r.data);
+  const RP = r.data.id;
+  r = await B.post('/api/reports', { propertyId: PF, reason: 'fake_listing' });
+  check('بلاغ مكرر → 409', r.status === 409 && code(r) === 'ALREADY_REPORTED', r.data);
+  r = await A.post('/api/reports', { propertyId: PF, reason: 'fake_listing' });
+  check('بلاغ على إعلاني → 400', r.status === 400, r.data);
+  r = await C.post('/api/reports', { dealId: DF, reason: 'payment_fraud' });
+  check('بلاغ على صفقة ليست لي → مرفوض', [403, 404].includes(r.status), r.data);
+  r = await B.post('/api/reports', { dealId: DF, reason: 'other' });
+  check('سبب آخر بدون تفاصيل → 400', r.status === 400);
+  r = await B.post('/api/reports', { dealId: DF, reason: 'payment_fraud' });
+  check('بلاغ على صفقتي → 201', r.status === 201, r.data);
+  const RD = r.data.id;
+  r = await B.get('/api/admin/reports');
+  check('البلاغات للمشرف فقط → 403', r.status === 403);
+  const M = new Client('admin');
+  await M.post('/api/auth/sign-up/email', { name: 'مشرف الاختبار', email: `admin-${RUN}@test.dev`, password: 'Test@12345' });
+  for (const [path, body] of [['/api/properties', {}], ['/api/auctions', {}], ['/api/conversations', { propertyId: PF }], ['/api/deals', {}]]) {
+    r = await M.post(path, body);
+    check(`الأدمن يدير فقط: POST ${path} → 403`, r.status === 403 && code(r) === 'ADMIN_MANAGES_ONLY', r.data);
+  }
+  r = await M.get('/api/admin/overview');
+  check('لوحة الأدمن: الإحصاءات', r.status === 200 && r.data.stats.openReports === 2 && r.data.stats.series.users.length === 14 && r.data.stats.series.users.at(-1).n === 4 && r.data.stats.completedDeals >= 1, r.data.stats);
+  r = await M.get('/api/admin/badges');
+  check('شارات الإدارة', r.status === 200 && r.data.reports === 2 && r.data.tickets >= 1 && r.data.advisors === 0, r.data);
+  const TK = (await M.get('/api/admin/overview')).data.tickets[0];
+  r = await M.req('PATCH', `/api/admin/tickets/${TK.id}`, { json: { status: 'resolved' } });
+  check('المشرف يغيّر حالة التذكرة', r.status === 200 && TK.body.length > 0, r.data);
+  r = await B.req('PATCH', `/api/admin/tickets/${TK.id}`, { json: { status: 'closed' } });
+  check('تغيير حالة التذكرة لغير المشرف → 403', r.status === 403);
+  r = await M.get('/api/admin/reports');
+  check('قائمة البلاغات: تكرار البلاغ على المالك', r.data.items.length === 2 && r.data.items[0].againstOwner === 2, r.data.items);
+  r = await M.req('PATCH', `/api/admin/reports/${RP}`, { json: { status: 'resolved', action: 'freeze_deal' } });
+  check('تجميد بلا صفقة → 409', r.status === 409);
+  r = await M.req('PATCH', `/api/admin/reports/${RD}`, { json: { status: 'resolved', action: 'freeze_deal' } });
+  r = await B.get(`/api/deals/${DF}`);
+  check('تجميد الصفقة → disputed', r.data.status === 'disputed', r.data.status);
+  await M.req('PATCH', `/api/admin/reports/${RP}`, { json: { status: 'resolved', action: 'archive_listing' } });
+  r = await anon.get(`/api/properties/${PF}`);
+  check('أرشفة الإعلان المبلّغ عنه', r.status === 404);
+
+  r = await A.get(`/api/deals/${DS}`);
+  const seal = r.data.contract.sealHash.slice(0, 12);
+  r = await anon.get(`/api/verify/${contractNo}?s=${seal}`);
+  check('التحقق من العقد: سليم وبدون بيانات اتصال', r.status === 200 && r.data.intact === true && r.data.status === 'signed' && r.data.owner === 'خالد' && !JSON.stringify(r.data).includes('966'), r.data);
+  r = await anon.get(`/api/verify/${contractNo}?s=000000000000`);
+  check('رمز خاطئ → 404', r.status === 404);
+  r = await anon.get(`/api/verify/${contractNo}`);
+  check('بدون رمز → 404', r.status === 404);
 
   section('المساعد');
   r = await anon.post('/api/assistant', { message: 'كم عدد العقارات المسموحة لكل فرد؟', lang: 'ar' });

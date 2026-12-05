@@ -1,0 +1,78 @@
+// مكالمة تأكيد حقيقية عبر Twilio. تعمل فقط إذا ضُبطت TWILIO_ACCOUNT_SID و TWILIO_AUTH_TOKEN و TWILIO_FROM
+// وكان للموقع عنوان https عام (يستقبل ضغطة المفتاح). وإلا تبقى المكالمة محاكاة داخل الموقع.
+// shortcut: المكالمات في الذاكرة (سيرفر واحد)، تنقل للقاعدة إن صار أكثر من سيرفر
+import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
+import { ApiError } from './http.js';
+
+const TTL = 5 * 60_000;
+const calls = new Map(); // id → { userId, dealId, step, status: calling|confirmed|cancelled|failed, expires }
+
+function config() {
+  const { TWILIO_ACCOUNT_SID: sid, TWILIO_AUTH_TOKEN: token, TWILIO_FROM: from } = process.env;
+  const base = (process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || process.env.BETTER_AUTH_URL || '').replace(/\/$/, '');
+  return sid && token && from && base.startsWith('https://') ? { sid, token, from, base } : null;
+}
+export const realCalls = () => !!config();
+
+const xml = (s) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const say = (s) => `<Say language="arb" voice="Polly.Zeina">${xml(s)}</Say>`;
+const doc = (body) => `<?xml version="1.0" encoding="UTF-8"?><Response>${body}</Response>`;
+
+const live = (c) => c && c.expires > Date.now();
+
+export async function startCall({ userId, phone, dealId, step, ask }) {
+  const cfg = config();
+  if (!cfg) throw new ApiError(409, 'CALLS_OFF', 'الاتصال الحقيقي غير مفعّل');
+  for (const [id, c] of calls) {
+    if (!live(c)) calls.delete(id);
+    else if (c.userId === userId && c.status === 'calling') return id; // مكالمة واحدة لكل مستخدم في الوقت نفسه
+  }
+  const id = randomUUID();
+  const url = `${cfg.base}/api/calls/${id}`;
+  const prompt = say(`معك ضامن. ${ask} للتأكيد اضغط الرقم واحد، وللإلغاء اضغط الرقم اثنين.`);
+  const twiml = doc(`<Gather numDigits="1" timeout="8" method="POST" action="${url}">${prompt}${prompt}</Gather><Redirect method="POST">${url}</Redirect>`);
+  calls.set(id, { userId, dealId, step, status: 'calling', expires: Date.now() + TTL });
+  const res = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${cfg.sid}/Calls.json`, {
+    method: 'POST',
+    headers: { authorization: `Basic ${Buffer.from(`${cfg.sid}:${cfg.token}`).toString('base64')}` },
+    body: new URLSearchParams({ To: phone, From: cfg.from, Twiml: twiml, StatusCallback: url }),
+    signal: AbortSignal.timeout(10_000),
+  }).catch(() => null);
+  if (!res?.ok) {
+    calls.delete(id);
+    console.error('تعذّر بدء مكالمة Twilio:', res ? `${res.status} ${(await res.json().catch(() => ({}))).code ?? ''}` : 'لا اتصال');
+    throw new ApiError(502, 'CALL_FAILED', 'تعذّر الاتصال بجوالك الآن. حاول بعد قليل.');
+  }
+  return id;
+}
+
+// توقيع Twilio: HMAC-SHA1 على الرابط متبوعاً بكل حقل (مرتّبة) اسمه ثم قيمته
+export function twilioSignature(token, url, params) {
+  const data = url + Object.keys(params).sort().map((k) => k + params[k]).join('');
+  return createHmac('sha1', token).update(data, 'utf8').digest('base64');
+}
+
+// رد Twilio على المكالمة (ضغطة مفتاح أو انتهاء المكالمة). يعيد TwiML
+export function handleWebhook(id, params, signature) {
+  const cfg = config();
+  const want = cfg && Buffer.from(twilioSignature(cfg.token, `${cfg.base}/api/calls/${id}`, params));
+  const got = Buffer.from(signature ?? '');
+  if (!want || want.length !== got.length || !timingSafeEqual(want, got)) throw new ApiError(403, 'FORBIDDEN', 'توقيع غير صالح');
+  const c = calls.get(id);
+  if (!live(c) || c.status !== 'calling') return doc('');
+  c.status = params.Digits === '1' ? 'confirmed' : params.Digits === '2' ? 'cancelled' : 'failed';
+  return doc(say(c.status === 'confirmed' ? 'تم التأكيد. شكراً لك.' : 'لم يتم التأكيد. مع السلامة.') + '<Hangup/>');
+}
+
+export function callStatus(id, userId) {
+  const c = calls.get(id);
+  return live(c) && c.userId === userId ? c.status : null;
+}
+
+// تأكيد مكالمة يُستخدم مرة واحدة، ولنفس المستخدم والصفقة والخطوة
+export function useConfirmedCall(id, userId, dealId, step) {
+  const c = calls.get(id);
+  if (!live(c) || c.status !== 'confirmed' || c.userId !== userId || c.dealId !== dealId || c.step !== step) return false;
+  calls.delete(id);
+  return true;
+}

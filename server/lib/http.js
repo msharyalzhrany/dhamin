@@ -45,3 +45,9 @@ export const requireAuth = async (c, next) => {
   c.set('user', user);
   await next();
 };
+
+// حساب المشرف لإدارة المنصة فقط: لا يضيف عقاراً ولا مزاداً ولا يزايد ولا يبدأ محادثة أو صفقة (يأتي بعد requireAuth)
+export const notAdmin = async (c, next) => {
+  if (isAdmin(c.get('user'))) throw new ApiError(403, 'ADMIN_MANAGES_ONLY', 'حساب الأدمن لإدارة المنصة فقط');
+  await next();
+};

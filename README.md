@@ -16,7 +16,7 @@ npm run dev          # يشغّل السيرفر + الواجهة معاً
 ```
 3. افتح **http://localhost:5173**
 
-حسابات تجريبية (كلمة المرور `Demo@12345`): `khalid@demo.dhamin.test` ، `sara@demo.dhamin.test` ، `abdullah@demo.dhamin.test` ...
+`npm run db:seed` يطبع كلمة مرور الحسابات التجريبية، أو حدّدها بمتغير `DEMO_PASSWORD` في `.env`.
 
 ## أوامر مهمة
 | الأمر | وظيفته |

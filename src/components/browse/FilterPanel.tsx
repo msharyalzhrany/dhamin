@@ -2,7 +2,9 @@
 import { useEffect, useState } from 'react';
 import { RotateCcw, Search } from 'lucide-react';
 import { Chip } from '@/components/ui/misc';
-import { Input, Select } from '@/components/ui/field';
+import { Input } from '@/components/ui/field';
+import { DistrictPicker, type Patch } from '@/components/filters';
+import { useApi } from '@/lib/useApi';
 import { RangeSlider } from './RangeSlider';
 import { useDebouncedFn } from './hooks';
 import { usePrefs } from '@/providers/prefs';
@@ -15,7 +17,9 @@ export const PRICE_CFG = {
 } as const;
 export const ROOMS = ['1', '2', '3', '4', '5'];
 
-export type Patch = Record<string, string | null>;
+export type { Patch };
+// أنواع لا غرف لها، فلا نعرض فلتر الغرف
+const NO_ROOMS = ['land', 'shop', 'office'];
 
 function Group({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -83,15 +87,44 @@ function PriceFilter({ params, update }: { params: URLSearchParams; update: (p: 
   );
 }
 
+function AreaFilter({ params, update }: { params: URLSearchParams; update: (p: Patch) => void }) {
+  const { t } = usePrefs();
+  const lo = params.get('minArea') ?? '', hi = params.get('maxArea') ?? '';
+  const [draft, setDraft] = useState([lo, hi]);
+  useEffect(() => { setDraft([lo, hi]); }, [lo, hi]);
+  const push = useDebouncedFn((v: string[]) => update({ minArea: v[0] || null, maxArea: v[1] || null }), 600);
+  const change = (i: number, v: string) => { const n = [...draft]; n[i] = v.replace(/\D/g, '').slice(0, 7); setDraft(n); push(n); };
+  const wrong = !!draft[0] && !!draft[1] && Number(draft[0]) > Number(draft[1]);
+  return (
+    <div className="space-y-2">
+      <div className="flex gap-2">
+        {[t('من', 'From'), t('إلى', 'To')].map((label, i) => (
+          <label key={label} className="min-w-0 flex-1">
+            <span className="mb-1 block text-xs text-muted">{label}</span>
+            <Input inputMode="numeric" value={draft[i]} onChange={(e) => change(i, e.target.value)} aria-invalid={wrong} className="num h-11 px-3 text-sm" />
+          </label>
+        ))}
+      </div>
+      {wrong && <p role="alert" className="text-xs font-medium">{t('«من» أكبر من «إلى»', '“From” is larger than “To”')}</p>}
+    </div>
+  );
+}
+
 export function FilterPanel({ params, update, reset }: { params: URLSearchParams; update: (p: Patch) => void; reset: () => void }) {
   const { t, L } = usePrefs();
   const meta = useMeta();
+  const { data: counts } = useApi<Record<string, number>>('/properties/district-counts');
   const [q, setQ] = useState(params.get('q') ?? '');
   const urlQ = params.get('q') ?? '';
   useEffect(() => { setQ(urlQ); }, [urlQ]);
   const pushQ = useDebouncedFn((v: string) => update({ q: v.trim() || null }));
   const set = (k: string, v: string) => update({ [k]: params.get(k) === v ? null : v });
   const rooms = params.get('bedrooms');
+  const type = params.get('propertyType');
+  const amenities = (params.get('amenity') ?? '').split(',').filter(Boolean);
+  const toggleAmenity = (id: string) => update({ amenity: (amenities.includes(id) ? amenities.filter((a) => a !== id) : [...amenities, id]).join(',') || null });
+  // اختيار نوع بلا غرف يلغي فلتر الغرف (والمرافق للأرض) حتى لا تُفرَّغ النتائج بفلتر مخفي
+  const setType = (id: string) => update({ propertyType: type === id ? null : id, ...(type !== id && NO_ROOMS.includes(id) ? { bedrooms: null } : {}), ...(type !== id && id === 'land' ? { amenity: null } : {}) });
 
   return (
     <div className="space-y-7">
@@ -101,13 +134,7 @@ export function FilterPanel({ params, update, reset }: { params: URLSearchParams
           <Search className="pointer-events-none absolute start-3.5 top-1/2 size-4 -translate-y-1/2 text-muted" />
           <Input value={q} onChange={(e) => { setQ(e.target.value); pushQ(e.target.value); }} placeholder={t('ابحث: فيلا، كورنيش، شقة…', 'Search: villa, corniche…')} className="h-11 ps-10 text-sm" />
         </label>
-        <label className="block">
-          <span className="sr-only">{t('الحي', 'District')}</span>
-          <Select value={params.get('district') ?? ''} onChange={(e) => update({ district: e.target.value || null })} className="h-11 text-sm">
-            <option value="">{t('كل أحياء جدة', 'All Jeddah districts')}</option>
-            {meta.districts.map((d) => <option key={d.id} value={d.id}>{L(d)}</option>)}
-          </Select>
-        </label>
+        <DistrictPicker value={params.get('district') ?? ''} onChange={(id) => update({ district: id || null })} counts={counts ?? undefined} />
       </Group>
 
       <Group title={params.get('listingType') === 'invest' ? t('الحد الأدنى للاستثمار', 'Minimum investment') : t('السعر', 'Price')}>
@@ -116,7 +143,7 @@ export function FilterPanel({ params, update, reset }: { params: URLSearchParams
 
       <Group title={t('نوع العقار', 'Property type')}>
         <div className="flex flex-wrap gap-2">
-          {meta.propertyTypes.map((x) => <Chip key={x.id} active={params.get('propertyType') === x.id} onClick={() => set('propertyType', x.id)}>{L(x)}</Chip>)}
+          {meta.propertyTypes.map((x) => <Chip key={x.id} active={params.get('propertyType') === x.id} onClick={() => setType(x.id)}>{L(x)}</Chip>)}
         </div>
       </Group>
 
@@ -126,18 +153,26 @@ export function FilterPanel({ params, update, reset }: { params: URLSearchParams
         </div>
       </Group>
 
+      <Group title={t('المساحة (م²)', 'Area (m²)')}>
+        <AreaFilter params={params} update={update} />
+      </Group>
+
+      {(!type || !NO_ROOMS.includes(type)) && (
       <Group title={t('عدد الغرف', 'Bedrooms')}>
         <div className="flex flex-wrap gap-2">
           <Chip active={!rooms} onClick={() => update({ bedrooms: null })}>{t('الكل', 'Any')}</Chip>
           {ROOMS.map((r) => <Chip key={r} active={rooms === r} onClick={() => set('bedrooms', r)} className="num min-w-11">{r === '5' ? '5+' : r}</Chip>)}
         </div>
       </Group>
+      )}
 
+      {type !== 'land' && (
       <Group title={t('المرافق', 'Amenities')}>
         <div className="flex flex-wrap gap-2">
-          {meta.amenities.map((x) => <Chip key={x.id} active={params.get('amenity') === x.id} onClick={() => set('amenity', x.id)}>{L(x)}</Chip>)}
+          {meta.amenities.map((x) => <Chip key={x.id} active={amenities.includes(x.id)} onClick={() => toggleAmenity(x.id)}>{L(x)}</Chip>)}
         </div>
       </Group>
+      )}
 
       <button type="button" onClick={reset} className="flex h-11 w-full items-center justify-center gap-2 rounded-sm border border-line text-sm font-semibold text-ink transition hover:bg-surface-2">
         <RotateCcw className="size-4" />{t('إعادة ضبط الفلاتر', 'Reset filters')}

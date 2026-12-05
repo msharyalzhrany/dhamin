@@ -1,10 +1,11 @@
 // المحادثات والرسائل بين المهتم وصاحب العقار (الواجهة تستعلم عن الرسائل كل ~3 ثوانٍ بالمعامل after)
 import { Hono } from 'hono';
 import { z } from 'zod';
-import { eq, and, or, ne, gt, isNull, desc, asc, count, inArray } from 'drizzle-orm';
+import { eq, and, or, ne, gt, isNull, isNotNull, desc, asc, count, inArray } from 'drizzle-orm';
 import { db, user, properties, conversations, messages, deals } from '../db/index.js';
-import { requireAuth, readJson, parse, ApiError } from '../lib/http.js';
+import { requireAuth, readJson, parse, ApiError, notAdmin } from '../lib/http.js';
 import { OPEN_STATUSES, isRevealed, mediaSummary, profilesFor, firstName } from '../lib/dealLogic.js';
+import { touch, leave, stateOf } from '../lib/presence.js';
 
 export const conversationsRoutes = new Hono();
 conversationsRoutes.use('*', requireAuth);
@@ -57,7 +58,7 @@ async function describe(convs, meId) {
 }
 
 // ---- فتح محادثة (أو الرجوع لمحادثة موجودة) ----
-conversationsRoutes.post('/', async (c) => {
+conversationsRoutes.post('/', notAdmin, async (c) => {
   const u = c.get('user');
   const { propertyId } = parse(z.object({ propertyId: z.string().min(1) }), await readJson(c));
   const [p] = await db.select().from(properties).where(eq(properties.id, propertyId));
@@ -140,7 +141,25 @@ conversationsRoutes.get('/:id/messages', async (c) => {
     .set({ readAt: new Date() })
     .where(and(eq(messages.conversationId, conv.id), ne(messages.senderId, u.id), isNull(messages.readAt)));
 
-  return c.json({ items: rows.map((m) => ({ id: m.id, senderId: m.senderId, body: m.body, kind: m.kind, createdAt: m.createdAt })) });
+  // وجود الطرفين، وآخر رسالة لي قرأها الطرف الآخر (علامة القراءة)
+  touch(conv.id, u.id);
+  const [read] = await db.select({ at: messages.createdAt }).from(messages)
+    .where(and(eq(messages.conversationId, conv.id), eq(messages.senderId, u.id), isNotNull(messages.readAt)))
+    .orderBy(desc(messages.createdAt)).limit(1);
+
+  return c.json({
+    items: rows.map((m) => ({ id: m.id, senderId: m.senderId, body: m.body, kind: m.kind, createdAt: m.createdAt })),
+    presence: stateOf(conv.id, conv.ownerId === u.id ? conv.initiatorId : conv.ownerId),
+    readUpTo: read?.at ?? null,
+  });
+});
+
+// مغادرة المحادثة (يرسلها المتصفح عند الخروج من الشاشة أو إغلاق الصفحة)
+conversationsRoutes.post('/:id/leave', async (c) => {
+  const u = c.get('user');
+  const conv = await myConversation(c.req.param('id'), u.id);
+  leave(conv.id, u.id);
+  return c.json({ ok: true });
 });
 
 conversationsRoutes.post('/:id/messages', async (c) => {

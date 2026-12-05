@@ -1,20 +1,17 @@
 // بيانات تجريبية للمزادات: npm run db:seed:auctions  (لا يكرر إذا كانت موجودة)
 import 'dotenv/config';
-import { and, asc, count, eq, inArray, like, ne } from 'drizzle-orm';
+import { and, count, eq, inArray, like, ne } from 'drizzle-orm';
 
 const { db, auctions, bids, properties, user } = await import('../server/db/index.js');
+const { DEMO_PLAN, rearmDemoAuctions } = await import('../server/lib/demoAuctions.js');
 
 const [{ n }] = await db.select({ n: count() }).from(auctions);
 const people = await db.select({ id: user.id }).from(user).where(like(user.email, '%@demo.dhamin.test'));
 const HOUR = 3_600_000;
-const plan = [6, 30, 52, 96, 150, -48]; // ساعات حتى الانتهاء (السالب = منتهٍ)
+const plan = DEMO_PLAN;
 if (n > 0) {
-  // مزادات العرض فقط: إذا انتهت كلها نعيد جدولتها لتبقى الصفحة حيّة (لا نمس مزادات المستخدمين)
-  const demo = people.length ? await db.select().from(auctions).where(inArray(auctions.ownerId, people.map((u) => u.id))).orderBy(asc(auctions.createdAt)) : [];
-  if (demo.length && !demo.some((a) => a.endsAt.getTime() > Date.now())) {
-    for (const [i, a] of demo.entries()) await db.update(auctions).set({ endsAt: new Date(Date.now() + (plan[i] ?? 72) * HOUR) }).where(eq(auctions.id, a.id));
-    console.log(`أُعيدت جدولة ${demo.length} مزادات تجريبية`);
-  } else console.log(`المزادات موجودة (${n}) — لا حاجة للإضافة`);
+  const rearmed = await rearmDemoAuctions();
+  console.log(rearmed ? `أُعيدت جدولة ${rearmed} مزادات تجريبية` : `المزادات موجودة (${n}) — لا حاجة للإضافة`);
   process.exit(0);
 }
 

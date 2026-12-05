@@ -23,7 +23,7 @@ function Table({ items, me }: { items: Auction[]; me?: string }) {
             <div className="size-14 shrink-0 overflow-hidden rounded-lg bg-surface-2"><PropertyImage src={a.property.cover} alt="" /></div>
             <div className="min-w-44 flex-1">
               <p className="truncate font-semibold"><ListingTitle p={a.property} /></p>
-              <p className="text-sm text-muted">{t('ينتهي', 'Ends')} {date(a.endsAt, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', calendar: 'gregory' })}</p>
+              <p className="text-sm text-muted">{a.status === 'live' ? t('ينتهي', 'Ends') : t('انتهى', 'Ended')} {date(a.endsAt, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', calendar: 'gregory' })}</p>
             </div>
             <div className="text-end"><p className="num font-bold">{money(a.currentPrice)}</p><p className="text-sm text-muted"><span className="num">{num(a.bidsCount)}</span> {t('مزايدة', 'bids')}</p></div>
             {a.status === 'live' ? <Badge tone="solid">{me && a.leaderId === me ? t('أنت المتصدّر', 'You lead') : t('جاري', 'Live')}</Badge> : <Badge tone="outline">{me && a.leaderId === me ? t('فزت بالمزاد', 'You won') : t('منتهي', 'Ended')}</Badge>}

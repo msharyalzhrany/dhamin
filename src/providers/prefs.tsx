@@ -1,5 +1,6 @@
 // تفضيلات الزائر: اللغة (عربي/إنجليزي) + الثيم (فاتح/داكن/تلقائي) + حجم الخط
 // تُحفظ في المتصفح وتُطبَّق على <html> مباشرة. من أي مكان استخدم:  const { t, lang } = usePrefs()
+import { serverNow } from '@/lib/api';
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
 export type Lang = 'ar' | 'en';
@@ -83,9 +84,9 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
     L: (x) => (x ? x[p.lang] : ''),
     num: (n, o) => new Intl.NumberFormat(loc, o).format(n),
     money: (n) => `${new Intl.NumberFormat(loc, { maximumFractionDigits: 0 }).format(n)} ${p.lang === 'ar' ? 'ر.س' : 'SAR'}`,
-    date: (d, o) => new Intl.DateTimeFormat(loc, o ?? { year: 'numeric', month: 'short', day: 'numeric' }).format(new Date(d)),
+    date: (d, o) => new Intl.DateTimeFormat(loc, { timeZone: 'Asia/Riyadh', ...(o ?? { year: 'numeric', month: 'short', day: 'numeric' }) }).format(new Date(d)),
     ago: (d) => {
-      const s = Math.round((new Date(d).getTime() - Date.now()) / 1000);
+      const s = Math.round((new Date(d).getTime() - serverNow()) / 1000);
       const abs = Math.abs(s);
       if (abs < 60) return rtf.format(0, 'second');
       if (abs < 3600) return rtf.format(Math.round(s / 60), 'minute');

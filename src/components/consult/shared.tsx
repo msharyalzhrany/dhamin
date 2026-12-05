@@ -115,7 +115,7 @@ export function AdvisorCard({ a, onRequest }: { a: Advisor; onRequest: (a: Advis
       <p className="mt-4 line-clamp-3 text-sm leading-7 text-muted">{a.bio}</p>
       <dl className="mt-4 space-y-2 text-sm">
         <div className="flex items-center gap-2"><Briefcase className="size-4 shrink-0 text-muted" /><dt className="sr-only">{t('الخبرة', 'Experience')}</dt><dd><span className="num">{num(a.yearsExperience)}</span> {t('سنوات خبرة', 'years of experience')}</dd></div>
-        <div className="flex items-center gap-2"><Handshake className="size-4 shrink-0 text-muted" /><dt className="sr-only">{t('الصفقات', 'Deals')}</dt><dd><span className="num">{num(a.dealsCount)}</span> {a.isDemo ? t('صفقة (بيانات عرض)', 'deals (sample data)') : t('صفقة حسب إقرار المستشار', 'deals, self-declared')}</dd></div>
+        {!a.isDemo && <div className="flex items-center gap-2"><Handshake className="size-4 shrink-0 text-muted" /><dt className="sr-only">{t('الصفقات', 'Deals')}</dt><dd><span className="num">{num(a.dealsCount)}</span> {t('صفقة حسب إقرار المستشار', 'deals, self-declared')}</dd></div>}
         <div className="flex items-center gap-2"><MapPin className="size-4 shrink-0 text-muted" /><dt className="sr-only">{t('منطقة النشاط', 'Area')}</dt><dd className="min-w-0 truncate">{a.activityArea}</dd></div>
       </dl>
       <div className="mt-3 flex flex-wrap gap-1.5">

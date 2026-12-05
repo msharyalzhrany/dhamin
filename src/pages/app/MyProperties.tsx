@@ -20,8 +20,9 @@ import type { Property } from '@/lib/types';
 type St = Property['status'];
 const TABS: ('all' | St)[] = ['all', 'active', 'reserved', 'closed', 'archived'];
 
-export function PropStatusChip({ s }: { s: St }) {
+export function PropStatusChip({ s, outcome }: { s: St; outcome?: 'sold' | 'rented' }) {
   const { t } = usePrefs();
+  if (outcome) return <Badge tone="dark">{outcome === 'sold' ? t('مباع', 'Sold') : t('مؤجر', 'Rented')}</Badge>;
   const map: Record<St, [string, 'solid' | 'soft' | 'outline' | 'dark']> = {
     active: [t('نشط', 'Active'), 'solid'], reserved: [t('محجوز', 'Reserved'), 'dark'],
     closed: [t('مغلق', 'Closed'), 'outline'], archived: [t('مؤرشف', 'Archived'), 'outline'],
@@ -122,7 +123,7 @@ export default function MyProperties() {
                     <h2 className="line-clamp-2 text-lg font-bold leading-snug"><ListingTitle p={p} /></h2>
                     <p className="mt-1 text-sm text-muted">{nameOf(meta.districts, p.district, lang)} · <span>{date(p.createdAt, { year: 'numeric', month: 'short', day: 'numeric', calendar: 'gregory' })}</span></p>
                   </div>
-                  <PropStatusChip s={p.status} />
+                  <PropStatusChip s={p.status} outcome={p.outcome} />
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge>{L(meta.listingTypes.find((x) => x.id === p.listingType))}</Badge>
@@ -138,7 +139,7 @@ export default function MyProperties() {
                     {p.status !== 'archived' && <Link to={`/properties/${p.id}`} className={buttonStyles('ghost', 'sm')}><ExternalLink className="size-4" />{t('الصفحة العامة', 'Public page')}</Link>}
                     {p.status !== 'archived' && <Link to={`/app/properties/${p.id}/edit`} className={buttonStyles('outline', 'sm')}><Pencil className="size-4" />{t('تعديل', 'Edit')}</Link>}
                     {p.status === 'active' && <Button size="sm" variant="soft" loading={busy === p.id} onClick={() => setStatus(p, 'closed')}><Lock className="size-4" />{t('إغلاق', 'Close')}</Button>}
-                    {(p.status === 'closed' || p.status === 'archived') && <Button size="sm" variant="soft" loading={busy === p.id} onClick={() => setStatus(p, 'active')}><RotateCcw className="size-4" />{t('إعادة فتح', 'Reopen')}</Button>}
+                    {(p.status === 'closed' || p.status === 'archived') && p.outcome !== 'sold' && <Button size="sm" variant="soft" loading={busy === p.id} onClick={() => setStatus(p, 'active')}><RotateCcw className="size-4" />{t('إعادة فتح', 'Reopen')}</Button>}
                     {(p.status === 'active' || p.status === 'closed') && <Button size="sm" variant="ghost" disabled={busy === p.id} onClick={() => setConfirm(p)}><Archive className="size-4" />{t('أرشفة', 'Archive')}</Button>}
                     {p.status === 'reserved' && <span className="inline-flex items-center gap-1.5 text-xs text-muted"><XCircle className="size-4" />{t('محجوز بصفقة جارية', 'Reserved by an open deal')}</span>}
                   </div>

@@ -6,6 +6,8 @@
 // المسار: negotiating → agreed → awaiting_signatures → awaiting_transfer → awaiting_receipt → completed
 // حالتان نهائيتان: cancelled و disputed
 // =====================================================================
+import { realCalls, useConfirmedCall } from './phoneCall.js';
+import { notifyFavorites } from './alerts.js';
 import { createHash } from 'node:crypto';
 import { eq, and, or, ne, count, inArray, asc, sql } from 'drizzle-orm';
 import {
@@ -131,6 +133,7 @@ export async function createDeal(u, { conversationId, agreedPrice, durationMonth
 
   const extra = months ? ` لمدة ${months} شهراً` : '';
   await systemMessage(conv.id, u.id, `${firstName(u.name)} اقترح صفقة بسعر ${fmt(agreedPrice)} ريال${extra}. بانتظار موافقة الطرف الآخر.`);
+  await notifyFavorites(prop.id, 'new_offer', { exclude: [conv.ownerId, conv.initiatorId] });
   return deal;
 }
 
@@ -146,7 +149,10 @@ async function nextContractNumber() {
 async function partyInfo(userId) {
   const [u] = await db.select().from(user).where(eq(user.id, userId));
   const [p] = await db.select().from(profiles).where(eq(profiles.userId, userId));
-  return { id: u.id, name: u.name, email: u.email, phone: u.phone ?? null, nationalAddress: p?.nationalAddress ?? null };
+  return {
+    id: u.id, name: u.name, email: u.email, phone: u.phone ?? null, nationalAddress: p?.nationalAddress ?? null,
+    phoneVerified: !!p?.phoneVerified, addressVerified: !!p?.nationalAddressVerified, memberSince: u.createdAt?.toISOString() ?? null,
+  };
 }
 
 export async function generateContract(deal) {
@@ -157,6 +163,8 @@ export async function generateContract(deal) {
     property: {
       id: prop.id, title: prop.title, propertyType: prop.propertyType, usage: prop.usage,
       district: prop.district, areaSqm: prop.areaSqm ?? null, addressNote: prop.addressNote ?? null,
+      bedrooms: prop.bedrooms ?? null, bathrooms: prop.bathrooms ?? null, amenities: prop.amenities ?? [],
+      description: prop.description || null, listedPrice: prop.price,
     },
     price: deal.agreedPrice,
     durationMonths: deal.durationMonths ?? null,
@@ -258,19 +266,62 @@ export async function signDeal(u, dealId, signedName, ip) {
 // ---------------------------------------------------------------------
 // 4) تم التحويل (الدافع) ثم تم الاستلام (المستلم)
 // ---------------------------------------------------------------------
-export async function confirmTransfer(u, dealId) {
+// التأكيد لا يتم إلا بعد مكالمة على جوال صاحب الحساب والضغط على 1: حقيقية عبر Twilio إن فُعّلت، وإلا محاكاة داخل الموقع
+const STEPS = {
+  transfer: { side: 'counterpartyId', status: 'awaiting_transfer', forbidden: 'تأكيد التحويل من الطرف الدافع فقط', bad: 'الصفقة ليست في مرحلة التحويل', ask: (n) => `هل حوّلت فعلاً مبلغ ${n} ريال؟ هذا الإجراء لا يمكن التراجع عنه.` },
+  receipt: { side: 'ownerId', status: 'awaiting_receipt', forbidden: 'تأكيد الاستلام من الطرف المستلم فقط', bad: 'الصفقة ليست في مرحلة الاستلام', ask: (n) => `هل وصلك مبلغ ${n} ريال كاملاً في حسابك؟ بعد التأكيد تكتمل الصفقة.` },
+};
+async function dealAtStep(u, dealId, step) {
+  const s = STEPS[step];
   const d = await getDealFor(dealId, u.id);
-  if (d.counterpartyId !== u.id) throw new ApiError(403, 'FORBIDDEN', 'تأكيد التحويل من الطرف الدافع فقط');
-  if (d.status !== 'awaiting_transfer') throw new ApiError(409, 'BAD_STATE', 'الصفقة ليست في مرحلة التحويل');
+  if (d[s.side] !== u.id) throw new ApiError(403, 'FORBIDDEN', s.forbidden);
+  if (d.status !== s.status) throw new ApiError(409, 'BAD_STATE', s.bad);
+  if (!u.phone) throw new ApiError(400, 'PHONE_REQUIRED', 'أضف رقم جوالك في ملفك الشخصي لاستقبال مكالمة التأكيد');
+  return d;
+}
+// بيانات المكالمة الحقيقية بعد التأكد أن المستخدم يحق له تأكيد هذه الخطوة
+export async function callRequest(u, dealId, step) {
+  const d = await dealAtStep(u, dealId, step);
+  return { userId: u.id, phone: u.phone, dealId: d.id, step, ask: STEPS[step].ask(d.agreedPrice) };
+}
+function requireCall(u, proof, dealId, step) {
+  const ok = realCalls() ? useConfirmedCall(proof?.callId, u.id, dealId, step) : proof?.callKey === '1';
+  if (!ok) throw new ApiError(400, 'CALL_REQUIRED', 'أكّد العملية بالرد على مكالمة التأكيد والضغط على الرقم 1');
+}
+const byCall = (u) => ` (أُكّد بمكالمة على الجوال المنتهي بـ ${u.phone.slice(-4)})`;
+
+export async function confirmTransfer(u, dealId, proof) {
+  const d = await dealAtStep(u, dealId, 'transfer');
+  requireCall(u, proof, d.id, 'transfer');
   const updated = await moveStatus(d.id, 'awaiting_transfer', { status: 'awaiting_receipt', payerConfirmedAt: new Date() });
-  await systemMessage(d.conversationId, u.id, `أكّد ${firstName(u.name)} أنه حوّل المبلغ. بانتظار تأكيد المستلم.`);
+  await systemMessage(d.conversationId, u.id, `أكّد ${firstName(u.name)} أنه حوّل المبلغ. بانتظار تأكيد المستلم.${byCall(u)}`);
   return updated;
 }
 
-export async function confirmReceipt(u, dealId) {
+export async function reportNotReceived(u, dealId) {
   const d = await getDealFor(dealId, u.id);
-  if (d.ownerId !== u.id) throw new ApiError(403, 'FORBIDDEN', 'تأكيد الاستلام من الطرف المستلم فقط');
+  if (d.ownerId !== u.id) throw new ApiError(403, 'FORBIDDEN', 'هذا الإجراء للمستلم فقط');
   if (d.status !== 'awaiting_receipt') throw new ApiError(409, 'BAD_STATE', 'الصفقة ليست في مرحلة الاستلام');
+  if (d.nonReceiptAt && !d.excusedAt) throw new ApiError(409, 'EXCUSE_PENDING', 'طلبك مرسل، بانتظار توضيح الطرف الآخر');
+  if (d.excuseDueAt && d.excuseDueAt.getTime() > Date.now()) throw new ApiError(409, 'DUE_NOT_REACHED', 'المهلة لم تنته بعد');
+  await db.update(deals).set({ nonReceiptAt: new Date(), excuseCode: null, excuseNote: null, excuseReceiptUrl: null, excusedAt: null, excuseDueAt: null }).where(eq(deals.id, d.id));
+  await systemMessage(d.conversationId, u.id, `أبلغ ${firstName(u.name)} أن المبلغ لم يصله، وطلب توضيحاً من الطرف الدافع.`);
+}
+
+const EXCUSES = { bank_delay: 'تأخير من البنك', limit: 'تجاوز حد التحويل اليومي', wrong_account: 'خطأ في رقم الحساب', other: 'سبب آخر' };
+
+export async function explainNonReceipt(u, dealId, { code, note, receiptUrl, hours }) {
+  const d = await getDealFor(dealId, u.id);
+  if (d.counterpartyId !== u.id) throw new ApiError(403, 'FORBIDDEN', 'التوضيح من الطرف الدافع فقط');
+  if (d.status !== 'awaiting_receipt' || !d.nonReceiptAt || d.excusedAt) throw new ApiError(409, 'BAD_STATE', 'لا يوجد طلب توضيح مفتوح');
+  const due = new Date(Date.now() + hours * 3_600_000);
+  await db.update(deals).set({ excuseCode: code, excuseNote: note || null, excuseReceiptUrl: receiptUrl || null, excusedAt: new Date(), excuseDueAt: due }).where(eq(deals.id, d.id));
+  await systemMessage(d.conversationId, u.id, `وضّح ${firstName(u.name)} سبب عدم وصول المبلغ: ${EXCUSES[code]}. المهلة ${hours} ساعة.`);
+}
+
+export async function confirmReceipt(u, dealId, proof) {
+  const d = await dealAtStep(u, dealId, 'receipt');
+  requireCall(u, proof, d.id, 'receipt');
   const updated = await moveStatus(d.id, 'awaiting_receipt', { status: 'completed', receiverConfirmedAt: new Date() });
 
   if (d.kind === 'invest') {
@@ -282,7 +333,7 @@ export async function confirmReceipt(u, dealId) {
   } else {
     await db.update(properties).set({ status: 'closed' }).where(eq(properties.id, d.propertyId));
   }
-  await systemMessage(d.conversationId, u.id, `أكّد ${firstName(u.name)} استلام المبلغ. اكتملت الصفقة بنجاح، ويمكن للطرفين الآن تقييم بعضهما.`);
+  await systemMessage(d.conversationId, u.id, `أكّد ${firstName(u.name)} استلام المبلغ. اكتملت الصفقة بنجاح، ويمكن للطرفين الآن تقييم بعضهما.${byCall(u)}`);
   return updated;
 }
 

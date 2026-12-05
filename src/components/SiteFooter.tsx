@@ -15,7 +15,7 @@ export function SiteFooter() {
   const cols = [
     { h: t('العقارات', 'Properties'), l: [[t('للبيع', 'For sale'), '/properties?listingType=sale'], [t('للإيجار', 'For rent'), '/properties?listingType=rent'], [t('الاستثمار', 'Investing'), '/invest'], [t('المزادات', 'Auctions'), '/auctions'], [t('الاستشارات', 'Consulting'), '/consult']] },
     { h: t('ضامن', 'Dhamin'), l: [[t('كيف تعمل', 'How it works'), '/#how'], [t('الأسئلة الشائعة', 'FAQ'), '/#faq']] },
-    { h: t('حسابك', 'Account'), l: user ? [[t('لوحتي', 'Dashboard'), '/app'], [t('عقاراتي', 'My properties'), '/app/properties'], [t('الرسائل', 'Messages'), '/app/messages'], [t('الدعم', 'Support'), '/app/support']] : [[t('دخول', 'Sign in'), '/login'], [t('إنشاء حساب', 'Sign up'), '/signup']] },
+    { h: t('حسابك', 'Account'), l: user ? [[t('لوحتي', 'Dashboard'), '/app'], [t('عقاراتي', 'My properties'), '/app/properties'], [t('الرسائل', 'Messages'), '/app/messages'], [t('الدعم', 'Support'), '/app/support']] : [[t('دخول', 'Sign in'), '/login'], [t('إنشاء حساب', 'Sign up'), '/signup'], [t('تواصل معنا', 'Contact us'), '/#contact']] },
   ];
   return (
     <footer className={cn('dark relative z-20 bg-deep text-ink', pathname !== '/' && 'mt-[12.75vw]')}>
@@ -64,7 +64,7 @@ export function SiteFooter() {
         </div>
         <div className="mt-6 text-sm text-muted">
           {t('حقوق النشر', 'Copyright')} <span className="num">{new Date().getFullYear()}</span> © {t('ضامن. جميع الحقوق محفوظة.', 'Dhamin. All rights reserved.')}{' '}
-          <Link to="/privacy" className="transition hover:text-accent">{t('سياسة الخصوصية', 'Privacy Policy')}</Link> | <Link to="/disclaimer" className="transition hover:text-accent">{t('إخلاء المسؤولية', 'Disclaimer')}</Link>
+          <Link to="/terms" className="transition hover:text-accent">{t('شروط الاستخدام', 'Terms of Use')}</Link> | <Link to="/privacy" className="transition hover:text-accent">{t('سياسة الخصوصية', 'Privacy Policy')}</Link> | <Link to="/disclaimer" className="transition hover:text-accent">{t('إخلاء المسؤولية', 'Disclaimer')}</Link>
         </div>
       </div>
     </footer>

@@ -92,7 +92,7 @@ export default function AuctionDetail() {
               <p className="num mt-1 text-4xl font-bold text-brand-text">{money(a.currentPrice)}</p>
               <p className="mt-1 text-sm text-muted"><span className="num font-semibold text-ink">{num(a.bidsCount)}</span> {t('مزايدة', 'bids')}{a.leaderName ? <> · {t('المتصدّر', 'Leader')}: <b className="text-ink">{a.leaderName}</b></> : null}</p>
             </div>
-            <Countdown endsAt={a.endsAt} />
+            <Countdown endsAt={a.endsAt} onEnd={reload} />
             {live ? (
               mineOwner ? <p className="rounded-xl bg-brand-soft p-4 text-sm font-medium text-brand-text">{t('هذا مزادك، تابع المزايدات هنا.', 'This is your auction. Follow the bids here.')}</p>
               : leading ? <p className="rounded-xl bg-brand-soft p-4 text-sm font-medium text-brand-text">{t('أنت صاحب أعلى مزايدة الآن.', 'You hold the highest bid.')}</p>

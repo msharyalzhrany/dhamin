@@ -7,7 +7,7 @@ import { api, errText } from '@/lib/api';
 import { PropertyCard } from '@/components/PropertyCard';
 import { Button } from '@/components/ui/button';
 import { EmptyState, Skeleton } from '@/components/ui/misc';
-import { Select } from '@/components/ui/field';
+import { ActiveChips, ResultBar } from '@/components/filters';
 import { FilterPanel, PRICE_CFG, type Patch } from '@/components/browse/FilterPanel';
 import { useToggleFavorite } from '@/components/browse/hooks';
 import { usePrefs } from '@/providers/prefs';
@@ -18,7 +18,7 @@ import type { Property } from '@/lib/types';
 
 type ListRes = { items: Property[]; page: number; pageSize: number; total: number };
 const PAGE_SIZE = 12;
-const FILTER_KEYS = ['listingType', 'propertyType', 'usage', 'district', 'minPrice', 'maxPrice', 'bedrooms', 'amenity', 'maxMinInvestment', 'q'];
+const FILTER_KEYS = ['listingType', 'propertyType', 'usage', 'district', 'minPrice', 'maxPrice', 'bedrooms', 'amenity', 'maxMinInvestment', 'minArea', 'maxArea', 'q'];
 
 export default function Properties() {
   const { t, lang, num, money, L } = usePrefs();
@@ -82,7 +82,9 @@ export default function Properties() {
     if (get('propertyType')) c.push({ key: 'pt', label: nameOf(meta.propertyTypes, get('propertyType'), lang), clear: { propertyType: null } });
     if (get('usage')) c.push({ key: 'us', label: nameOf(meta.usages, get('usage'), lang), clear: { usage: null } });
     if (get('bedrooms')) c.push({ key: 'bd', label: t(`${get('bedrooms')}+ غرف`, `${get('bedrooms')}+ beds`), clear: { bedrooms: null } });
-    if (get('amenity')) c.push({ key: 'am', label: nameOf(meta.amenities, get('amenity'), lang), clear: { amenity: null } });
+    const am = (get('amenity') ?? '').split(',').filter(Boolean);
+    for (const a of am) c.push({ key: `am-${a}`, label: nameOf(meta.amenities, a, lang), clear: { amenity: am.filter((x) => x !== a).join(',') || null } });
+    if (get('minArea') || get('maxArea')) c.push({ key: 'ar', label: [t('المساحة', 'Area'), get('minArea') && `${t('من', 'from')} ${get('minArea')}`, get('maxArea') && `${t('إلى', 'to')} ${get('maxArea')}`, t('م²', 'm²')].filter(Boolean).join(' '), clear: { minArea: null, maxArea: null } });
     if (get('minPrice') || get('maxPrice')) {
       const lo = Number(get('minPrice') ?? 0), hi = get('maxPrice');
       c.push({ key: 'pr', label: hi ? `${money(lo)} – ${money(Number(hi))}` : `${t('من', 'From')} ${money(lo)}`, clear: { minPrice: null, maxPrice: null } });
@@ -136,40 +138,19 @@ export default function Properties() {
         </aside>
 
         <section className="min-w-0" aria-busy={loading}>
-          {/* شريط الترتيب */}
-          <div className="flex flex-wrap items-center gap-3">
+          <ResultBar count={data ? total : null} sort={sort} onSort={(v) => update({ sort: v === 'newest' ? null : v })} options={[
+            { id: 'newest', label: t('الأحدث', 'Newest'), why: t('مرتبة حسب تاريخ نشر الإعلان، الأحدث أولاً', 'By publish date, newest first') },
+            { id: 'price_asc', label: t('السعر: الأقل أولاً', 'Price: low to high'), why: t('مرتبة حسب السعر المعلن تصاعدياً', 'By listed price, ascending') },
+            { id: 'price_desc', label: t('السعر: الأعلى أولاً', 'Price: high to low'), why: t('مرتبة حسب السعر المعلن تنازلياً', 'By listed price, descending') },
+            { id: 'area_desc', label: t('المساحة: الأكبر أولاً', 'Area: largest first'), why: t('مرتبة حسب المساحة بالمتر المربع', 'By area in square metres') },
+          ]}>
             <Button variant="outline" className="lg:hidden" onClick={() => setSheet(true)}>
               <SlidersHorizontal className="size-4" />{t('الفلاتر', 'Filters')}
               {chips.length > 0 && <span className="num grid size-5 place-items-center rounded-sm bg-brand text-xs text-on-brand">{chips.length}</span>}
             </Button>
-            <p className="text-sm text-muted">
-              {data ? <><span className="num font-bold text-ink">{num(total)}</span> {t('نتيجة', 'results')}</> : t('جاري التحميل…', 'Loading…')}
-            </p>
-            <label className="ms-auto flex items-center gap-2 text-sm">
-              <span className="hidden text-muted sm:inline">{t('الترتيب', 'Sort')}</span>
-              <Select value={sort} onChange={(e) => update({ sort: e.target.value === 'newest' ? null : e.target.value })} className="h-11 min-w-44 text-sm" aria-label={t('الترتيب', 'Sort')}>
-                <option value="newest">{t('الأحدث', 'Newest')}</option>
-                <option value="price_asc">{t('السعر: الأقل أولاً', 'Price: low to high')}</option>
-                <option value="price_desc">{t('السعر: الأعلى أولاً', 'Price: high to low')}</option>
-              </Select>
-            </label>
-          </div>
+          </ResultBar>
 
-          {chips.length > 0 && (
-            <ul className="mt-4 flex flex-wrap gap-2" aria-label={t('الفلاتر النشطة', 'Active filters')}>
-              <AnimatePresence initial={false}>
-                {chips.map((c) => (
-                  <motion.li key={c.key} layout initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.8 }}>
-                    <button onClick={() => update(c.clear)} aria-label={`${t('إزالة', 'Remove')} ${c.label}`}
-                      className="num flex min-h-9 items-center gap-1.5 rounded-sm bg-brand-soft py-1.5 ps-3.5 pe-2.5 text-sm font-medium text-brand-text transition hover:brightness-95">
-                      {c.label}<X className="size-3.5" />
-                    </button>
-                  </motion.li>
-                ))}
-              </AnimatePresence>
-              <li><button onClick={reset} className="flex min-h-9 items-center gap-1.5 rounded-sm px-3 text-sm font-medium text-muted underline-offset-4 hover:text-ink hover:underline"><RotateCcw className="size-3.5" />{t('مسح الكل', 'Clear all')}</button></li>
-            </ul>
-          )}
+          <div className="mt-4 empty:hidden"><ActiveChips items={chips.map((c) => ({ key: c.key, label: c.label, clear: () => update(c.clear) }))} onClearAll={reset} /></div>
 
           <div className={cn('mt-6 transition-opacity duration-200', loading && data && 'opacity-50')}>
             {error && !data ? (
@@ -178,9 +159,12 @@ export default function Properties() {
             ) : !data ? (
               <Grid>{Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-[26rem] w-full rounded-lg" />)}</Grid>
             ) : data.items.length === 0 ? (
-              <EmptyState icon={<Home className="size-6" />} title={t('لا توجد عقارات مطابقة', 'No matching properties')}
-                text={t('جرّب تخفيف الفلاتر أو توسيع نطاق السعر.', 'Try loosening the filters or widening the price range.')}
-                action={<Button onClick={reset}><RotateCcw className="size-4" />{t('إعادة ضبط الفلاتر', 'Reset filters')}</Button>} />
+              <div className="space-y-4">
+                <EmptyState icon={<Home className="size-6" />} title={t('لا توجد عقارات مطابقة', 'No matching properties')}
+                  text={t('احذف فلتراً من الاقتراحات أو امسح الكل.', 'Remove one of the suggested filters, or clear all.')}
+                  action={<Button onClick={reset}><RotateCcw className="size-4" />{t('إعادة ضبط الفلاتر', 'Reset filters')}</Button>} />
+                <Suggestions qs={qs} chips={chips} onApply={update} />
+              </div>
             ) : (
               <Grid>
                 {data.items.map((p, i) => (
@@ -206,6 +190,31 @@ export default function Properties() {
         )}
       </AnimatePresence>
     </div>
+  );
+}
+
+// عند خلو النتائج: نحسب كم نتيجة تظهر لو حُذف كل فلتر على حدة
+type Chip = { key: string; label: string; clear: Patch };
+function Suggestions({ qs, chips, onApply }: { qs: string; chips: Chip[]; onApply: (p: Patch) => void }) {
+  const { t, num } = usePrefs();
+  const [found, setFound] = useState<(Chip & { total: number })[]>([]);
+  const id = qs + chips.map((c) => c.key).join();
+  useEffect(() => {
+    let alive = true;
+    setFound([]);
+    Promise.all(chips.map(async (c) => {
+      const n = new URLSearchParams(qs);
+      for (const [k, v] of Object.entries(c.clear)) (v == null ? n.delete(k) : n.set(k, v));
+      n.set('page', '1'); n.set('pageSize', '1');
+      return { ...c, total: (await api<ListRes>(`/properties?${n}`)).total };
+    })).then((all) => { if (alive) setFound(all.filter((x) => x.total > 0).sort((a, b) => b.total - a.total).slice(0, 3)); }).catch(() => {});
+    return () => { alive = false; };
+  }, [id]);
+  if (!found.length) return null;
+  return (
+    <ul className="flex flex-wrap justify-center gap-2">
+      {found.map((f) => <li key={f.key}><Button variant="outline" onClick={() => onApply(f.clear)}><X className="size-4" />{t(`احذف «${f.label}» ← ${num(f.total)} نتيجة`, `Remove “${f.label}” → ${num(f.total)} results`)}</Button></li>)}
+    </ul>
   );
 }
 

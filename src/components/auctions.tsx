@@ -1,5 +1,5 @@
 // عناصر المزادات: عدّاد الوقت، بطاقة المزاد، ونافذة إنشاء مزاد
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ListingTitle } from '@/components/ListingTitle';
 import { Link, useNavigate } from 'react-router-dom';
 import { Gavel, MapPin, Users } from 'lucide-react';
@@ -7,7 +7,7 @@ import { PropertyImage } from '@/components/PropertyImage';
 import { Button } from '@/components/ui/button';
 import { Field, Input, Select } from '@/components/ui/field';
 import { Modal } from '@/components/ui/misc';
-import { api, errText } from '@/lib/api';
+import { api, errText, serverNow } from '@/lib/api';
 import { useApi } from '@/lib/useApi';
 import { cn } from '@/lib/utils';
 import { nameOf, useMeta } from '@/providers/meta';
@@ -21,11 +21,14 @@ export type Auction = {
   property: { id: string; title: string; district: string; propertyType: string; price: number; areaSqm: number | null; bedrooms: number | null; bathrooms: number | null; cover: string | null };
 };
 
-export function Countdown({ endsAt, compact }: { endsAt: string; compact?: boolean }) {
+export function Countdown({ endsAt, compact, onEnd }: { endsAt: string; compact?: boolean; onEnd?: () => void }) {
   const { t, num } = usePrefs();
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => { const id = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(id); }, []);
+  const [now, setNow] = useState(serverNow);
+  useEffect(() => { const id = setInterval(() => setNow(serverNow()), 1000); return () => clearInterval(id); }, []);
   const left = Math.max(0, new Date(endsAt).getTime() - now);
+  const running = useRef(left > 0);
+  // لحظة وصول العدّاد للصفر نحدّث الصفحة، بدل بقاء «المزاد الآن» حتى التحديث الدوري
+  useEffect(() => { if (!left && running.current) { running.current = false; onEnd?.(); } else if (left) running.current = true; }, [left, onEnd]);
   if (!left) return <p className="font-semibold text-muted">{t('انتهى المزاد', 'Auction ended')}</p>;
   const s = Math.floor(left / 1000);
   const parts: [number, string][] = [[Math.floor(s / 86400), t('يوم', 'days')], [Math.floor((s % 86400) / 3600), t('ساعة', 'hrs')], [Math.floor((s % 3600) / 60), t('دقيقة', 'min')], [s % 60, t('ثانية', 'sec')]];
@@ -41,7 +44,7 @@ export function Countdown({ endsAt, compact }: { endsAt: string; compact?: boole
   );
 }
 
-export function AuctionCard({ a }: { a: Auction }) {
+export function AuctionCard({ a, onEnd }: { a: Auction; onEnd?: () => void }) {
   const { t, money, num, lang } = usePrefs();
   const meta = useMeta();
   const live = a.status === 'live';
@@ -58,7 +61,7 @@ export function AuctionCard({ a }: { a: Auction }) {
           <h3 className="line-clamp-1 text-lg font-semibold"><Link to={`/auctions/${a.id}`} className="after:absolute after:inset-0"><ListingTitle p={a.property} /></Link></h3>
           <p className="mt-1 flex items-center gap-1.5 text-sm text-muted"><MapPin className="size-4 text-brand-text" />{nameOf(meta.districts, a.property.district, lang)}</p>
         </div>
-        <Countdown endsAt={a.endsAt} compact />
+        <Countdown endsAt={a.endsAt} compact onEnd={onEnd} />
         <div className="mt-auto flex items-end justify-between gap-3 border-t border-line pt-4">
           <div>
             <p className="text-xs text-muted">{live ? (a.bidsCount ? t('أعلى مزايدة', 'Highest bid') : t('سعر البداية', 'Starting price')) : t('السعر النهائي', 'Final price')}</p>

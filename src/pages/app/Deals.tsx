@@ -1,5 +1,4 @@
 // قائمة الصفقات: تبويبات (نشطة/مكتملة/ملغاة ومتنازع عليها/الكل) + بطاقات + عدّاد الحد
-import { useState } from 'react';
 import { ListingTitle } from '@/components/ListingTitle';
 import { Link } from 'react-router-dom';
 import { motion } from 'motion/react';
@@ -11,6 +10,8 @@ import { EmptyState, Skeleton } from '@/components/ui/misc';
 import { KindChip, MY_TURN, StatusChip, ACTIVE_STATUSES, useNextLabel, usePriceLine } from '@/components/deals/shared';
 import { errText } from '@/lib/api';
 import { useApi } from '@/lib/useApi';
+import { fold, SearchBox, useUrlFilters } from '@/components/filters';
+import { Select } from '@/components/ui/field';
 import { usePrefs } from '@/providers/prefs';
 import { useAuth } from '@/providers/auth';
 import { cn } from '@/lib/utils';
@@ -24,7 +25,10 @@ export default function Deals() {
   const nextLabel = useNextLabel();
   const priceLine = usePriceLine();
   const { data, error, loading, reload } = useApi<{ items: DealItem[] }>('/deals', { poll: 15000 });
-  const [tab, setTab] = useState<Tab>('active');
+  const { params, update, clear } = useUrlFilters();
+  const tab = (['active', 'completed', 'closed', 'all'].find((x) => x === params.get('tab')) ?? 'active') as Tab;
+  const setTab = (v: Tab) => update({ tab: v === 'active' ? null : v });
+  const q = params.get('q') ?? '', kind = params.get('kind') ?? '';
   const items = data?.items ?? [];
 
   const groups: Record<Tab, (d: DealItem) => boolean> = {
@@ -37,7 +41,9 @@ export default function Deals() {
     { id: 'active', label: t('نشطة', 'Active') }, { id: 'completed', label: t('مكتملة', 'Completed') },
     { id: 'closed', label: t('ملغاة ومتنازع عليها', 'Cancelled & disputed') }, { id: 'all', label: t('الكل', 'All') },
   ];
-  const shown = items.filter(groups[tab]);
+  const needle = fold(q);
+  const shown = items.filter(groups[tab]).filter((d) => (!kind || d.kind === kind) && (!needle || fold(`${d.property.title} ${d.other.name}`).includes(needle)));
+  const filtered = !!(q || kind);
   const used = me?.usage.activeDeals ?? 0;
   const max = me?.limits.activeDeals ?? 3;
   const pending = items.filter((d) => MY_TURN.includes(d.nextAction) && d.status !== 'completed').length;
@@ -81,11 +87,22 @@ export default function Deals() {
         })}
       </div>
 
+      <div className="grid gap-3 sm:grid-cols-[1fr_12rem]">
+        <SearchBox value={q} onChange={(v) => update({ q: v || null })} placeholder={t('ابحث بالعقار أو اسم الطرف الآخر', 'Search by property or other party')} />
+        <Select value={kind} onChange={(e) => update({ kind: e.target.value || null })} className="h-11 text-sm" aria-label={t('نوع الصفقة', 'Deal type')}>
+          <option value="">{t('كل الأنواع', 'All types')}</option>
+          <option value="sale">{t('بيع', 'Sale')}</option>
+          <option value="rent">{t('إيجار', 'Rent')}</option>
+          <option value="invest">{t('استثمار', 'Investment')}</option>
+        </Select>
+      </div>
+
       {loading && <div className="grid gap-4 md:grid-cols-2">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-48 rounded-3xl" />)}</div>}
       {!!error && !data && (
         <EmptyState title={t('تعذّر تحميل الصفقات', 'Could not load deals')} text={errText(error, lang)} action={<Button variant="outline" onClick={() => reload()}>{t('إعادة المحاولة', 'Retry')}</Button>} />
       )}
-      {data && !shown.length && (
+      {data && !shown.length && filtered && <EmptyState icon={<Handshake className="size-7" />} title={t('لا صفقات مطابقة', 'No matching deals')} action={<Button onClick={() => clear(['q', 'kind'])}>{t('مسح الفلاتر', 'Clear filters')}</Button>} />}
+      {data && !shown.length && !filtered && (
         <EmptyState icon={<Handshake className="size-7" />}
           title={tab === 'active' ? t('لا صفقات نشطة', 'No active deals') : tab === 'completed' ? t('لا صفقات مكتملة بعد', 'No completed deals yet') : tab === 'closed' ? t('لا صفقات ملغاة', 'Nothing cancelled') : t('لا صفقات بعد', 'No deals yet')}
           text={t('ابدأ بمحادثة مع مالك عقار، وعندما تتفقان اضغط "ابدأ صفقة" داخل المحادثة.', 'Chat with a property owner, and once you agree press "Start a deal" inside the conversation.')}

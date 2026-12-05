@@ -51,7 +51,7 @@ JPEG/PNG/WebP فقط، ≤5MB، يُتحقق من البايتات الفعلي�
 }
 ```
 ### GET `/api/properties` (optional)
-Query (كلها اختيارية): `listingType, propertyType, usage, district, minPrice, maxPrice, minArea, maxArea, bedrooms(>=), amenity(واحد), maxMinInvestment, q, sort=newest|price_asc|price_desc, page=1, pageSize=12(<=50)`
+Query (كلها اختيارية): `listingType, propertyType, usage, district, minPrice, maxPrice, minArea, maxArea, bedrooms(>=), amenity(واحد أو أكثر بفاصلة), maxMinInvestment, q, sort=newest|price_asc|price_desc|area_desc, page=1, pageSize=12(<=50)`
 → `{items:[عنصر…], page, pageSize, total}` — يعرض `active` فقط.
 
 ### GET `/api/properties/mine` (required) → `{items:[…]}` كل حالاتي، مع `viewsCount`.
@@ -155,8 +155,11 @@ Query (كلها اختيارية): `listingType, propertyType, usage, district, 
 ينشئ العقد (رقم + ختم sha256) ويحجز العقار `reserved` (الاستثمار يبقى `active`). `403` للمقترِح، `409 DEAL_LIMIT` إذا تجاوز القابل حدّه.
 ### POST `/api/deals/:id/sign` `{signedName}` → `{ok:true, allSigned:boolean}`
 الاسم = اسم حسابك (بدون حساسية للمسافات/الحروف) وإلا `400 NAME_MISMATCH`. عند توقيع الطرفين: العقد `signed` والصفقة `awaiting_transfer`.
-### POST `/api/deals/:id/confirm-transfer` (الدافع فقط) → `{id,status:"awaiting_receipt"}`
-### POST `/api/deals/:id/confirm-receipt` (صاحب العقار فقط) → `{id,status:"completed"}`
+### POST `/api/deals/:id/not-received` (المستلم فقط، في `awaiting_receipt`)
+### POST `/api/deals/:id/excuse` (الدافع فقط) `{code:"bank_delay|limit|wrong_account|other", note?, receiptUrl?, hours:24|48|72}`
+### POST `/api/deals/:id/confirm-transfer` (الدافع فقط) `{callKey:"1"}` → `{id,status:"awaiting_receipt"}`
+### POST `/api/deals/:id/confirm-receipt` (صاحب العقار فقط) `{callKey:"1"}` → `{id,status:"completed"}`
+`callKey` = الضغط على 1 في مكالمة التأكيد (محاكاة داخل الموقع). بدون جوال في الحساب → `400 PHONE_REQUIRED`، وبدونه → `400 CALL_REQUIRED`.
 بيع/إيجار: العقار `closed`. استثمار: `raisedAmount += agreedPrice` ويُغلق العقار إن بلغ الهدف.
 ### POST `/api/deals/:id/cancel` `{reason (3..300)}` → `{id,status:"cancelled"}`
 مسموح في `negotiating|agreed|awaiting_signatures|awaiting_transfer`؛ في `awaiting_receipt` → `409 USE_TICKET`. يعيد العقار `active` إن كان محجوزاً.
@@ -205,3 +208,13 @@ Query (كلها اختيارية): `listingType, propertyType, usage, district, 
 - `GET /api/consult/sessions/:id/sync?after=` كل ثانيتين: يسجل الوجود ويرجع الرسائل و`otherOnline` و`bothOnline`.
 - للمشرف: `GET /api/admin/advisors` · `GET /api/admin/documents/:id` · `PATCH /api/admin/advisors/:id/checks` · `POST /api/admin/advisors/:id/approve|reject`. لا يُعتمد الطلب قبل اكتمال التأكيدات الثلاثة.
 - المستندات الخاصة في `PRIVATE_UPLOAD_DIR` (الافتراضي `./data/private-docs`) ولا تُخدم عبر `/uploads`.
+
+## حالة الاتصال، التنبيهات، البلاغات، التحقق
+- `GET /api/conversations/:id/messages` يعيد أيضاً `presence: online|away|left` (الطرف الآخر) و `readUpTo`. و `POST /api/conversations/:id/leave` عند مغادرة الشاشة.
+- `GET /api/alerts` → `{unread, items}` · `POST /api/alerts/read`. أنواعها `price_drop|new_offer` لعقارات المفضلة.
+- `POST /api/reports` `{dealId | propertyId, reason, details?}` → `201 {id}`. السبب: `fake_listing|payment_fraud|outside_platform|impersonation|other`. مكرر مفتوح → `409 ALREADY_REPORTED`.
+- المشرف: `GET /api/admin/reports` · `PATCH /api/admin/reports/:id` `{status: reviewing|resolved|dismissed, action?: none|archive_listing|freeze_deal, note?}`.
+- عام: `GET /api/verify/:number?s=<أول 12 حرفاً من البصمة>` → حالة العقد وسلامة بصمته، بدون بيانات اتصال.
+- المشرف: `GET /api/admin/badges` → `{reports,tickets,advisors}` · `PATCH /api/admin/tickets/:id` `{status}`.
+- حساب الأدمن لإدارة المنصة فقط: إنشاء عقار أو مزاد أو مزايدة أو محادثة أو صفقة → `403 ADMIN_MANAGES_ONLY`.
+- المكالمة الحقيقية (عند ضبط Twilio؛ `GET /api/me` → `realCalls`): `POST /api/calls` `{dealId, step:'transfer'|'receipt'}` → `{id}` (5/ساعة) · `GET /api/calls/:id` → `{status}` · `POST /api/calls/:id` من Twilio (توقيع). ثم يرسل التأكيد `{callId}` بدل `{callKey}`.

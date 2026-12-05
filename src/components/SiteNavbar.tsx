@@ -76,7 +76,8 @@ const MEGA: Mega[] = [
         { ar: 'انضم كمستشار', en: 'Join as an advisor', to: '/app/consult/apply', auth: 'user' },
       ] },
       { ar: 'الدعم', en: 'Support', links: [
-        { ar: 'تواصل مع الدعم', en: 'Contact support', to: '/app/support' },
+        { ar: 'تواصل مع الدعم', en: 'Contact support', to: '/#contact', auth: 'guest' },
+        { ar: 'تواصل مع الدعم', en: 'Contact support', to: '/app/support', auth: 'user' },
         { ar: 'المساعد الذكي', en: 'AI assistant', to: '/#faq' },
       ] },
       { ar: 'حسابك', en: 'Your account', auth: 'guest', links: [
@@ -107,7 +108,7 @@ export function SiteNavbar() {
   const [scrolled, setScrolled] = useState(false);
   const { scrollYProgress } = useScroll();
   const show = (a?: Auth) => !a || (a === 'user') === !!user;
-  const megaFor = (m: Mega): Mega => ({ ...m, cols: m.cols.filter((c) => show(c.auth)).map((c) => ({ ...c, links: c.links.filter((l) => show(l.auth)) })).filter((c) => c.links.length) });
+  const megaFor = (m: Mega): Mega => ({ ...m, cols: m.cols.filter((c) => show(c.auth)).map((c) => ({ ...c, links: c.links.filter((l) => show(l.auth) && !(me?.isAdmin && l.to === '/app/properties/new')) })).filter((c) => c.links.length) });
 
   useEffect(() => { setOpen(null); setMobile(false); setUserMenu(false); }, [loc.pathname, loc.search, loc.hash]);
   useEffect(() => setSection(null), [open]);

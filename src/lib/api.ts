@@ -14,6 +14,10 @@ export class ApiError extends Error {
   }
 }
 
+// ساعة جهاز الزائر قد تكون خاطئة، فنحسب العدّادات على ساعة السيرفر (ترويسة Date)
+let clockSkew = 0;
+export const serverNow = () => Date.now() + clockSkew;
+
 type Opts = { method?: string; body?: unknown; signal?: AbortSignal };
 
 export async function api<T = any>(path: string, opts: Opts = {}): Promise<T> {
@@ -25,6 +29,8 @@ export async function api<T = any>(path: string, opts: Opts = {}): Promise<T> {
     headers: opts.body && !isForm ? { 'Content-Type': 'application/json' } : undefined,
     body: opts.body ? (isForm ? (opts.body as FormData) : JSON.stringify(opts.body)) : undefined,
   });
+  const sent = Date.parse(res.headers.get('date') ?? '');
+  if (sent) clockSkew = Math.abs(sent - Date.now()) > 5000 ? sent - Date.now() : 0; // دقة الترويسة ثانية واحدة
   const data = await res.json().catch(() => null);
   if (!res.ok) {
     const e = data?.error;
@@ -42,6 +48,15 @@ const EN: Record<string, string> = {
   LIMIT_REACHED: 'You reached the active listings limit. Close a listing first.',
   DEAL_LIMIT: 'You reached the active deals limit.',
   DEAL_EXISTS: 'There is already an open deal in this conversation.',
+  ALREADY_SOLD: 'This property was sold through a completed deal and cannot be relisted.',
+  EXCUSE_PENDING: 'Your request is sent. Waiting for the other party to explain.',
+  CALL_REQUIRED: 'Answer the confirmation call and press 1.',
+  CALL_FAILED: 'We could not call your phone. Try again shortly.',
+  CALLS_OFF: 'Real calls are not enabled.',
+  PHONE_REQUIRED: 'Add your mobile number in your profile to receive the confirmation call.',
+  ALREADY_REPORTED: 'Your earlier report is still being reviewed.',
+  ADMIN_MANAGES_ONLY: 'The admin account only manages the platform.',
+  DUE_NOT_REACHED: 'The deadline has not passed yet.',
   PROPERTY_UNAVAILABLE: 'This property is no longer available.',
   BAD_STATE: 'This action is not available in the current deal status.',
   NAME_MISMATCH: 'The signature must match your account name.',

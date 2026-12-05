@@ -80,6 +80,6 @@ export function clausesFor(type: TemplateType): Record<Lang, Clause[]> {
 }
 
 export const ACADEMIC_NOTE = {
-  ar: 'هذا العقد مُحاكى لأغراض مشروع أكاديمي (مقرر CS379)، وليس سنداً قانونياً ولا يرتّب أثراً نظامياً.',
-  en: 'This is a simulated contract produced for an academic project (CS379). It is not a legal instrument and has no legal effect.',
+  ar: 'صادر ضمن مشروع أكاديمي (مقرر CS379)، وليس سنداً قانونياً ولا يرتّب أثراً نظامياً.',
+  en: 'Issued as part of an academic project (CS379). It is not a legal instrument and has no legal effect.',
 };
