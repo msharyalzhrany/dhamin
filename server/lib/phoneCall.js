@@ -36,16 +36,19 @@ export async function startCall({ userId, phone, dealId, step, ask }) {
   const url = `${cfg.base}/api/calls/${id}`;
   const prompt = say(`معك ضامن. ${ask} للتأكيد اضغط الرقم واحد، وللإلغاء اضغط الرقم اثنين.`);
   const twiml = doc(`<Gather numDigits="1" timeout="8" method="POST" action="${url}">${prompt}${prompt}</Gather><Redirect method="POST">${url}</Redirect>`);
-  calls.set(id, { userId, dealId, step, status: 'calling', expires: Date.now() + TTL });
+  calls.set(id, { userId, dealId, step, twiml, status: 'calling', expires: Date.now() + TTL });
   const res = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${cfg.sid}/Calls.json`, {
     method: 'POST',
     headers: { authorization: `Basic ${Buffer.from(`${cfg.sid}:${cfg.token}`).toString('base64')}` },
-    body: new URLSearchParams({ To: phone, From: cfg.from, Twiml: twiml, StatusCallback: url }),
+    // الحساب التجريبي يقبل نص المكالمة من رابط (Url) لا مضمّناً (Twiml)
+    body: new URLSearchParams({ To: phone, From: cfg.from, Url: url, StatusCallback: url }),
     signal: AbortSignal.timeout(10_000),
   }).catch(() => null);
   if (!res?.ok) {
     calls.delete(id);
-    console.error('تعذّر بدء مكالمة Twilio:', res ? `${res.status} ${(await res.json().catch(() => ({}))).code ?? ''}` : 'لا اتصال');
+    const err = (await res?.json().catch(() => null)) ?? {};
+    // رسالة Twilio تشرح السبب، ونخفي منها أرقام الجوال
+    console.error('تعذّر بدء مكالمة Twilio:', res ? `${res.status} ${err.code ?? ''} ${String(err.message ?? '').replace(/\+?\d{7,}/g, '***')}` : 'لا اتصال');
     throw new ApiError(502, 'CALL_FAILED', 'تعذّر الاتصال بجوالك الآن. حاول بعد قليل.');
   }
   return id;
@@ -57,7 +60,7 @@ export function twilioSignature(token, url, params) {
   return createHmac('sha1', token).update(data, 'utf8').digest('base64');
 }
 
-// رد Twilio على المكالمة (ضغطة مفتاح أو انتهاء المكالمة). يعيد TwiML
+// طلبات Twilio: أول طلب يأخذ نص المكالمة، ثم ضغطة المفتاح أو انتهاء المكالمة. يعيد TwiML
 export function handleWebhook(id, params, signature) {
   const cfg = config();
   const want = cfg && Buffer.from(twilioSignature(cfg.token, `${cfg.base}/api/calls/${id}`, params));
@@ -65,6 +68,8 @@ export function handleWebhook(id, params, signature) {
   if (!want || want.length !== got.length || !timingSafeEqual(want, got)) throw new ApiError(403, 'FORBIDDEN', 'توقيع غير صالح');
   const c = calls.get(id);
   if (!live(c) || c.status !== 'calling') return doc('');
+  const ended = ['completed', 'busy', 'failed', 'no-answer', 'canceled'].includes(params.CallStatus);
+  if (!params.Digits && !c.played && !ended) { c.played = true; return c.twiml; }
   c.status = params.Digits === '1' ? 'confirmed' : params.Digits === '2' ? 'cancelled' : 'failed';
   return doc(say(c.status === 'confirmed' ? 'تم التأكيد. شكراً لك.' : 'لم يتم التأكيد. مع السلامة.') + '<Hangup/>');
 }
