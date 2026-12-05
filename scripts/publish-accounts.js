@@ -18,9 +18,21 @@ async function ask(label, secret) {
 
 const url = await ask('1) الصق DATABASE_URL ثم اضغط Enter: ', false);
 if (!url.startsWith('libsql://')) { console.error('الرابط يجب أن يبدأ بـ libsql://  (لم يتغير شيء)'); process.exit(1); }
-const token = await ask('2) الصق DATABASE_AUTH_TOKEN ثم اضغط Enter (لن يظهر): ', true);
-if (token.length < 20) { console.error('التوكن ناقص (لم يتغير شيء)'); process.exit(1); }
+// نحذف أي رموز خفية دخلت مع اللصق. التوكن ثلاثة أجزاء بينها نقطتان ويبدأ بـ eyJ
+const token = (await ask('2) الصق DATABASE_AUTH_TOKEN مرة واحدة ثم اضغط Enter (لن يظهر): ', true)).replace(/[^\w.-]/g, '');
 rl.close();
+if (!/^eyJ[\w-]+\.[\w-]+\.[\w-]+$/.test(token)) {
+  console.error(`التوكن غير صحيح (وصل بطول ${token.length}). انسخه بزر النسخ في Render والصقه مرة واحدة. (لم يتغير شيء)`);
+  process.exit(1);
+}
+const { createClient } = await import('@libsql/client');
+try {
+  await createClient({ url, authToken: token }).execute('select 1');
+} catch (e) {
+  console.error(`القاعدة رفضت الاتصال (${e.cause?.status ?? e.cause?.code ?? e.code}). تأكد من نسخ القيمتين من Render. (لم يتغير شيء)`);
+  process.exit(1);
+}
+console.log('تم الاتصال بالقاعدة، جارٍ إنشاء الحسابات…');
 
 Object.assign(process.env, { DATABASE_URL: url, DATABASE_AUTH_TOKEN: token });
 await import('./team-accounts.js');
