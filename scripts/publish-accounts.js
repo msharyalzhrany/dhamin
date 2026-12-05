@@ -32,7 +32,8 @@ try {
   console.error(`القاعدة رفضت الاتصال (${e.cause?.status ?? e.cause?.code ?? e.code}). تأكد من نسخ القيمتين من Render. (لم يتغير شيء)`);
   process.exit(1);
 }
-console.log('تم الاتصال بالقاعدة، جارٍ إنشاء الحسابات…');
+console.log('تم الاتصال بالقاعدة، جارٍ التنفيذ…');
 
 Object.assign(process.env, { DATABASE_URL: url, DATABASE_AUTH_TOKEN: token });
-await import('./team-accounts.js');
+// مع اسم عضو: كلمة مرور جديدة له. بدونه: إنشاء حسابات الفريق
+await import(process.argv[2] ? './reset-password.js' : './team-accounts.js');
