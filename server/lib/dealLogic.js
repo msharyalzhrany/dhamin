@@ -285,7 +285,7 @@ export async function callRequest(u, dealId, step) {
   return { userId: u.id, phone: u.phone, dealId: d.id, step, ask: STEPS[step].ask(d.agreedPrice) };
 }
 function requireCall(u, proof, dealId, step) {
-  const ok = realCalls() ? useConfirmedCall(proof?.callId, u.id, dealId, step) : proof?.callKey === '1';
+  const ok = realCalls(u.phone) ? useConfirmedCall(proof?.callId, u.id, dealId, step) : proof?.callKey === '1';
   if (!ok) throw new ApiError(400, 'CALL_REQUIRED', 'أكّد العملية بالرد على مكالمة التأكيد والضغط على الرقم 1');
 }
 const byCall = (u) => ` (أُكّد بمكالمة على الجوال المنتهي بـ ${u.phone.slice(-4)})`;

@@ -12,7 +12,12 @@ function config() {
   const base = (process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || process.env.BETTER_AUTH_URL || '').replace(/\/$/, '');
   return sid && token && from && base.startsWith('https://') ? { sid, token, from, base } : null;
 }
-export const realCalls = () => !!config();
+// TWILIO_ONLY_TO (اختياري): أرقام مفصولة بفاصلة تصلها مكالمة حقيقية، وغيرها يبقى على المحاكاة (للحساب التجريبي)
+const tail = (n) => String(n ?? '').replace(/\D/g, '').slice(-9);
+export function realCalls(phone) {
+  const only = (process.env.TWILIO_ONLY_TO ?? '').split(',').map(tail).filter(Boolean);
+  return !!config() && (!only.length || only.includes(tail(phone)));
+}
 
 const xml = (s) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const say = (s) => `<Say language="arb" voice="Polly.Zeina">${xml(s)}</Say>`;
@@ -22,7 +27,7 @@ const live = (c) => c && c.expires > Date.now();
 
 export async function startCall({ userId, phone, dealId, step, ask }) {
   const cfg = config();
-  if (!cfg) throw new ApiError(409, 'CALLS_OFF', 'الاتصال الحقيقي غير مفعّل');
+  if (!realCalls(phone)) throw new ApiError(409, 'CALLS_OFF', 'الاتصال الحقيقي غير مفعّل');
   for (const [id, c] of calls) {
     if (!live(c)) calls.delete(id);
     else if (c.userId === userId && c.status === 'calling') return id; // مكالمة واحدة لكل مستخدم في الوقت نفسه

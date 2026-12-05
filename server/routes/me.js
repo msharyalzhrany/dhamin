@@ -70,7 +70,7 @@ me.get('/', async (c) => {
     limits,
     usage: { activeListings, activeDeals },
     isAdmin: isAdmin(u),
-    realCalls: realCalls(),
+    realCalls: realCalls(u.phone),
     advisorStatus: advisor?.status ?? null,
     consultRequests,
   });
