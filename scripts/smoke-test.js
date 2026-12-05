@@ -125,6 +125,12 @@ section('المكالمة الحقيقية (Twilio وهمي)');
   let failed = false;
   try { await start(); } catch (e) { failed = e.code === 'CALL_FAILED'; }
   check('فشل Twilio يظهر خطأ واضحاً', failed);
+  process.env.TWILIO_ONLY_TO = '0500000000, +966511111111';
+  check('القائمة المحددة: رقم داخلها حقيقي وغيره محاكاة', P.realCalls('+966500000000') && P.realCalls('+966511111111') && !P.realCalls('+966522222222') && !P.realCalls(null));
+  let off = false;
+  try { await P.startCall({ userId: 'u9', phone: '+966522222222', dealId: 'd1', step: 'transfer', ask: 'x' }); } catch (e) { off = e.code === 'CALLS_OFF'; }
+  check('لا مكالمة لرقم خارج القائمة', off);
+  delete process.env.TWILIO_ONLY_TO;
   globalThis.fetch = realFetch;
 }
 

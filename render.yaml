@@ -28,6 +28,8 @@ services:
         sync: false
       - key: TWILIO_FROM
         sync: false
+      - key: TWILIO_ONLY_TO
+        sync: false
       # القرص في الخطة المجانية مؤقت: الصور المرفوعة تُحذف عند إعادة التشغيل (صور المشروع الثابتة لا تتأثر)
       - key: UPLOAD_DIR
         value: /tmp/uploads
