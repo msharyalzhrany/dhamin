@@ -7,7 +7,8 @@ let hidden = false;
 rl._writeToOutput = (s) => { if (!hidden) process.stdout.write(s); };
 const lines = rl[Symbol.asyncIterator]();
 async function ask(label, secret) {
-  process.stdout.write(label);
+  rl.setPrompt(label); // وإلا يمسح readline السؤال ويكتب «>» مكانه (مثلاً عند تغيير حجم الطرفية)
+  rl.prompt();
   hidden = secret;
   const { value } = await lines.next();
   hidden = false;
