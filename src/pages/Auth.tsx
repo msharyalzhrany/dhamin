@@ -75,9 +75,9 @@ function Shell({ mode, children }: { mode: 'login' | 'signup'; children: React.R
   );
 }
 
-// حقل بأيقونة في بدايته
+// حقل بأيقونة في بدايته. الحشو متساوٍ من الجهتين لأن الحقل LTR داخل صفحة RTL، فلا تغطي الأيقونة أو زر العين النص
 function IconInput({ icon: I, children }: { icon: typeof Mail; children: React.ReactNode }) {
-  return <div className="relative [&_input]:ps-11"><I aria-hidden className="pointer-events-none absolute start-4 top-1/2 z-10 size-[1.1rem] -translate-y-1/2 text-muted" />{children}</div>;
+  return <div className="relative [&_input]:px-14"><I aria-hidden className="pointer-events-none absolute start-4 top-1/2 z-10 size-[1.1rem] -translate-y-1/2 text-muted" />{children}</div>;
 }
 
 function PasswordInput({ id, value, onChange, autoComplete }: { id: string; value: string; onChange: (v: string) => void; autoComplete: string }) {
@@ -85,7 +85,7 @@ function PasswordInput({ id, value, onChange, autoComplete }: { id: string; valu
   const [show, setShow] = useState(false);
   return (
     <IconInput icon={Lock}>
-      <Input id={id} type={show ? 'text' : 'password'} value={value} onChange={(e) => onChange(e.target.value)} required minLength={8} autoComplete={autoComplete} className="pe-12" dir="ltr" />
+      <Input id={id} type={show ? 'text' : 'password'} value={value} onChange={(e) => onChange(e.target.value)} required minLength={8} autoComplete={autoComplete} dir="ltr" />
       <button type="button" onClick={() => setShow((s) => !s)} aria-label={show ? t('إخفاء كلمة المرور', 'Hide password') : t('إظهار كلمة المرور', 'Show password')} className="absolute end-2 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-sm text-muted hover:bg-surface-2">
         {show ? <EyeOff className="size-5" /> : <Eye className="size-5" />}
       </button>
