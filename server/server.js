@@ -124,6 +124,14 @@ app.get('/uploads/:file', async (c) => {
 
 // ---- الصفحات: public ثم dist (نسخة الإنتاج من Vite إن وُجدت) ----
 const DIST = resolve('./dist');
+// تخزين الملفات الثابتة في المتصفح: ملفات /assets أسماؤها بصمة (hash) فلا تتغير، وبقية الوسائط يوماً
+app.use('/*', async (c, next) => {
+  await next();
+  const p = c.req.path;
+  if (c.res.status !== 200 || c.res.headers.has('Cache-Control')) return;
+  if (p.startsWith('/assets/')) c.header('Cache-Control', 'public, max-age=31536000, immutable');
+  else if (/^\/(video|img|brand|fonts)\//.test(p)) c.header('Cache-Control', 'public, max-age=86400');
+});
 app.use('/*', serveStatic({ root: './public' }));
 app.use('/*', async (c, next) => (existsSync(DIST) ? serveStatic({ root: './dist' })(c, next) : next()));
 
