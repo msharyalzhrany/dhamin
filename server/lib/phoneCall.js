@@ -34,9 +34,10 @@ export async function startCall({ userId, phone, dealId, step, ask }) {
   }
   const id = randomUUID();
   const url = `${cfg.base}/api/calls/${id}`;
+  const key = randomUUID(); // سر في رابط الضغطة: وسيط Twilio في الحساب التجريبي لا يوقّع الطلبات، ولا يراه المتصل من المتصفح
   const prompt = say(`معك ضامن. ${ask} للتأكيد اضغط الرقم واحد، وللإلغاء اضغط الرقم اثنين.`);
-  const twiml = doc(`<Gather numDigits="1" timeout="8" method="POST" action="${url}">${prompt}${prompt}</Gather><Redirect method="POST">${url}</Redirect>`);
-  calls.set(id, { userId, dealId, step, twiml, status: 'calling', expires: Date.now() + TTL });
+  const twiml = doc(`<Gather numDigits="1" timeout="8" method="POST" action="${url}?k=${key}">${prompt}${prompt}</Gather><Redirect method="POST">${url}?k=${key}</Redirect>`);
+  calls.set(id, { userId, dealId, step, twiml, key, status: 'calling', expires: Date.now() + TTL });
   const res = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${cfg.sid}/Calls.json`, {
     method: 'POST',
     headers: { authorization: `Basic ${Buffer.from(`${cfg.sid}:${cfg.token}`).toString('base64')}` },
@@ -71,10 +72,13 @@ export function handleWebhook(id, params, signature, search = '', via = '') {
   });
   const ended = ['completed', 'busy', 'failed', 'no-answer', 'canceled'].includes(params.CallStatus);
   const fetchScript = !params.Digits && !ended; // طلب نص المكالمة
-  if (!ok) {
+  const k = Buffer.from(new URLSearchParams(search).get('k') ?? '');
+  const key = Buffer.from(calls.get(id)?.key ?? '');
+  const keyOk = key.length > 0 && k.length === key.length && timingSafeEqual(k, key);
+  if (!ok && !keyOk) {
     console.error('توقيع Twilio غير صالح:', fetchScript ? 'طلب نص المكالمة' : 'ضغطة/حالة', '· الحقول:', Object.keys(params).join(','), '·', via);
-    // الحساب التجريبي يطلب نص المكالمة بتوقيع لا نستطيع مطابقته. النص لا يغيّر شيئاً (والرقم سري)، أما التأكيد فلا يُقبل إلا بتوقيع صحيح
-    if (!signature || !fetchScript) throw new ApiError(403, 'FORBIDDEN', 'توقيع غير صالح');
+    // الحساب التجريبي يطلب نص المكالمة بتوقيع لا نستطيع مطابقته. النص لا يغيّر شيئاً (والرقم سري)، أما التأكيد فلا يُقبل إلا بتوقيع صحيح أو بالسر الذي في رابط الضغطة
+    if (!fetchScript) throw new ApiError(403, 'FORBIDDEN', 'توقيع غير صالح');
   }
   const c = calls.get(id);
   if (!live(c) || c.status !== 'calling') return doc('');

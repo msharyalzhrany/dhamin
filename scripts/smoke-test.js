@@ -115,12 +115,15 @@ section('المكالمة الحقيقية (Twilio وهمي)');
   check('أول طلب (بمتغيرات في الرابط) يرجع نص المكالمة دون تغيير حالتها', first.includes('<Gather') && !first.includes('<&>') && P.callStatus(id, 'u1') === 'calling');
   const idU = await start2('u7');
   check('طلب نص المكالمة بتوقيع غير مطابق يُخدم، والتأكيد بتوقيع غير مطابق يُرفض', P.handleWebhook(idU, { CallStatus: 'in-progress' }, 'proxy-sig').includes('<Gather') && (() => { try { P.handleWebhook(idU, { Digits: '1' }, 'proxy-sig'); } catch (e) { return e.status === 403 && P.callStatus(idU, 'u7') === 'calling'; } })());
+  const K = first.match(/\?k=([\w-]+)/)?.[1];
+  const bad = (q) => { try { P.handleWebhook(id, { Digits: '1' }, undefined, q); } catch (e) { return e.status === 403 && P.callStatus(id, 'u1') === 'calling'; } };
+  check('الضغطة بلا توقيع تُرفض إلا بالسر الذي في الرابط', K && bad('') && bad('?k=wrong') && bad(`?k=${K}x`));
   check('مكالمة واحدة جارية لكل مستخدم', (await start()) === id);
   let rejected = false;
   try { P.handleWebhook(id, { Digits: '1' }, 'forged'); } catch (e) { rejected = e.status === 403; }
   check('توقيع مزور يُرفض', rejected && P.callStatus(id, 'u1') === 'calling');
   check('لا تأكيد قبل الضغط', !P.useConfirmedCall(id, 'u1', 'd1', 'transfer'));
-  answer(id, '1');
+  hook(id, { Digits: '1' }, `?k=${K}`); // وسيط Twilio التجريبي بلا توقيع
   check('الضغط على 1 يؤكد', P.callStatus(id, 'u1') === 'confirmed' && P.callStatus(id, 'u2') === null);
   check('التأكيد لا ينفع لخطوة أخرى', !P.useConfirmedCall(id, 'u1', 'd1', 'receipt'));
   check('التأكيد يُستخدم مرة واحدة', P.useConfirmedCall(id, 'u1', 'd1', 'transfer') && !P.useConfirmedCall(id, 'u1', 'd1', 'transfer'));
@@ -397,7 +400,7 @@ async function main() {
   r = await B.post('/api/calls', { dealId: DS, step: 'transfer' });
   check('بلا إعداد Twilio لا اتصال حقيقي (محاكاة)', r.status === 409 && code(r) === 'CALLS_OFF', r.data);
   r = await B.post('/api/calls/none', {});
-  check('رد مكالمة بلا توقيع → 403', r.status === 403, r.data);
+  check('طلب بلا توقيع لمكالمة غير موجودة لا يؤثر', r.status === 200, r.data);
   r = await B.post(`/api/deals/${DS}/confirm-transfer`, { callKey: '2' });
   check('الضغط على غير 1 → 400', r.status === 400 && code(r) === 'CALL_REQUIRED', r.data);
   r = await B.post(`/api/deals/${DS}/confirm-transfer`, CALL);
