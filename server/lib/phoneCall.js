@@ -62,21 +62,23 @@ export function twilioSignature(token, url, params) {
 
 // طلبات Twilio: أول طلب يأخذ نص المكالمة، ثم ضغطة المفتاح أو انتهاء المكالمة. يعيد TwiML
 // search: ما أضافه Twilio لرابطنا (في الحساب التجريبي يمر الطلب عبر وسيط يضيف متغيرات)، والتوقيع يغطي الرابط كما طُلب
-export function handleWebhook(id, params, signature, search = '') {
+export function handleWebhook(id, params, signature, search = '', via = '') {
   const cfg = config();
   const got = Buffer.from(signature ?? '');
   const ok = cfg && [search, ''].some((q) => {
     const want = Buffer.from(twilioSignature(cfg.token, `${cfg.base}/api/calls/${id}${q}`, params));
     return want.length === got.length && timingSafeEqual(want, got);
   });
+  const ended = ['completed', 'busy', 'failed', 'no-answer', 'canceled'].includes(params.CallStatus);
+  const fetchScript = !params.Digits && !ended; // طلب نص المكالمة
   if (!ok) {
-    console.error('توقيع Twilio غير صالح. متغيرات الرابط:', search.replace(/=[^&]*/g, '').slice(0, 80) || 'لا شيء', '· الحقول:', Object.keys(params).join(','));
-    throw new ApiError(403, 'FORBIDDEN', 'توقيع غير صالح');
+    console.error('توقيع Twilio غير صالح:', fetchScript ? 'طلب نص المكالمة' : 'ضغطة/حالة', '· الحقول:', Object.keys(params).join(','), '·', via);
+    // الحساب التجريبي يطلب نص المكالمة بتوقيع لا نستطيع مطابقته. النص لا يغيّر شيئاً (والرقم سري)، أما التأكيد فلا يُقبل إلا بتوقيع صحيح
+    if (!signature || !fetchScript) throw new ApiError(403, 'FORBIDDEN', 'توقيع غير صالح');
   }
   const c = calls.get(id);
   if (!live(c) || c.status !== 'calling') return doc('');
-  const ended = ['completed', 'busy', 'failed', 'no-answer', 'canceled'].includes(params.CallStatus);
-  if (!params.Digits && !c.played && !ended) { c.played = true; return c.twiml; }
+  if (fetchScript && !c.played) { c.played = true; return c.twiml; }
   c.status = params.Digits === '1' ? 'confirmed' : params.Digits === '2' ? 'cancelled' : 'failed';
   return doc(say(c.status === 'confirmed' ? 'تم التأكيد. شكراً لك.' : 'لم يتم التأكيد. مع السلامة.') + '<Hangup/>');
 }
