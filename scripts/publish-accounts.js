@@ -29,11 +29,11 @@ const { createClient } = await import('@libsql/client');
 try {
   await createClient({ url, authToken: token }).execute('select 1');
 } catch (e) {
-  console.error(`القاعدة رفضت الاتصال (${e.cause?.status ?? e.cause?.code ?? e.code}). تأكد من نسخ القيمتين من Render. (لم يتغير شيء)`);
+  console.error(`القاعدة رفضت الاتصال (${e.cause?.status ?? e.cause?.code ?? e.cause?.message ?? e.code ?? e.message}). تأكد من نسخ القيمتين من Render. (لم يتغير شيء)`);
   process.exit(1);
 }
 console.log('تم الاتصال بالقاعدة، جارٍ التنفيذ…');
 
 Object.assign(process.env, { DATABASE_URL: url, DATABASE_AUTH_TOKEN: token });
-// مع اسم عضو: كلمة مرور جديدة له. بدونه: إنشاء حسابات الفريق
-await import(process.argv[2] ? './reset-password.js' : './team-accounts.js');
+// backup: نسخة احتياطية كاملة (قراءة فقط). demo: تبديل كلمات الحسابات التجريبية (rotate-demo.js). مع اسم عضو: كلمة مرور جديدة له. بدونه: إنشاء حسابات الفريق
+await import(process.argv[2] === 'backup' ? './backup-remote.js' : process.argv[2] === 'demo' ? './rotate-demo.js' : process.argv[2] ? './reset-password.js' : './team-accounts.js');
