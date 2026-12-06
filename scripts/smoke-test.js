@@ -156,6 +156,20 @@ async function main() {
   const B = new Client('B'); // المشتري/المستأجر/المستثمر
   const C = new Client('C'); // طرف ثالث
 
+  section('صفحات الواجهة والملفات الثابتة');
+  {
+    const html = { headers: { accept: 'text/html' } };
+    const ok = await fetch(BASE + '/properties', html);
+    check('صفحة معروفة → 200', ok.status === 200);
+    const nf = await fetch(BASE + '/no-such-page-xyz', html);
+    check('صفحة غير موجودة → 404 مع واجهة التطبيق', nf.status === 404 && (await nf.text()).includes('<div id="root">'));
+    check('مسار app غير معروف → 404', (await fetch(BASE + '/app/zzz', html)).status === 404);
+    const vr = await fetch(BASE + '/video/hero-720.mp4', { headers: { range: 'bytes=0-99' } });
+    check('الفيديو يدعم Range → 206', vr.status === 206 && vr.headers.get('content-range')?.startsWith('bytes 0-99/') && (await vr.arrayBuffer()).byteLength === 100);
+    check('Range خارج الحجم → 416', (await fetch(BASE + '/video/hero-720.mp4', { headers: { range: 'bytes=999999999-' } })).status === 416);
+    check('مسار فيديو خبيث لا يخرج من المجلد', (await fetch(BASE + '/video/..%2fserver.js')).status !== 200);
+  }
+
   section('عام والتحقق من الصلاحيات');
   let r = await anon.get('/api/health');
   check('health', r.status === 200 && r.data.ok);
@@ -648,6 +662,15 @@ async function main() {
   check('مزاد على عقار غيري → 404', r.status === 404);
   r = await anon.get(`/api/auctions/${AU}`);
   check('تفاصيل المزاد: المتصدر والسجل بالاسم الأول', r.status === 200 && r.data.bidsCount === 1 && r.data.bids.length === 1 && r.data.bids[0].amount === 600_000 && !JSON.stringify(r.data.bids).includes('@'), r.data);
+  {
+    const raw = JSON.stringify((await anon.get('/api/auctions')).data) + JSON.stringify((await anon.get(`/api/auctions/${AU}`)).data);
+    check('المزادات العامة لا تكشف ownerId ولا leaderId ولا معرّفات المستخدمين', !/ownerId|leaderId|bidderId/.test(raw), raw.slice(0, 200));
+    const view = async (cl) => (await cl.get(`/api/auctions/${AU}`)).data;
+    const [va, vb, vc, vn] = [await view(A), await view(B), await view(C), await view(anon)];
+    check('isOwner للمالك فقط، isLeader للمتصدر فقط', va.isOwner && !va.isLeader && !vb.isOwner && vb.isLeader && !vc.isOwner && !vc.isLeader && !vn.isOwner && !vn.isLeader, { va: [va.isOwner, va.isLeader], vb: [vb.isOwner, vb.isLeader] });
+    const mine = (await B.get('/api/auctions/mine')).data;
+    check('مزاداتي: المتصدر يرى isLeader', mine.bidding.some((x) => x.id === AU && x.isLeader) && !/leaderId|ownerId/.test(JSON.stringify(mine)), mine);
+  }
   r = await B.get('/api/deals');
   for (const x of r.data.items.filter((d) => ['negotiating', 'awaiting_signatures', 'awaiting_transfer'].includes(d.status))) await B.post(`/api/deals/${x.id}/cancel`, { reason: 'إفساح حد الصفقات للاختبار' });
   r = await B.post('/api/conversations', { propertyId: PF });

@@ -5,7 +5,8 @@ import { serveStatic } from '@hono/node-server/serve-static';
 import { logger } from 'hono/logger';
 import { secureHeaders } from 'hono/secure-headers';
 import { bodyLimit } from 'hono/body-limit';
-import { existsSync } from 'node:fs';
+import { createReadStream, existsSync, statSync } from 'node:fs';
+import { Readable } from 'node:stream';
 import { readFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 
@@ -122,6 +123,23 @@ app.get('/uploads/:file', async (c) => {
   }
 });
 
+// ---- الفيديو: يدعم Range (206) ليبدأ التشغيل ويعيد الحلقة بلا تحميل الملف كاملاً (serveStatic لا يدعمه) ----
+app.get('/video/:file', (c, next) => {
+  const f = c.req.param('file');
+  const path = join(resolve('./public/video'), f);
+  if (!/^[\w-]+\.mp4$/.test(f) || !existsSync(path)) return next();
+  const size = statSync(path).size;
+  const h = { 'Content-Type': 'video/mp4', 'Accept-Ranges': 'bytes', 'Cache-Control': 'public, max-age=86400' };
+  const m = /^bytes=(\d*)-(\d*)$/.exec(c.req.header('range') ?? '');
+  if (!m || (!m[1] && !m[2])) return c.body(Readable.toWeb(createReadStream(path)), 200, { ...h, 'Content-Length': String(size) });
+  let start = m[1] ? Number(m[1]) : size - Number(m[2]);
+  let end = m[1] && m[2] ? Number(m[2]) : size - 1;
+  end = Math.min(end, size - 1);
+  start = Math.max(start, 0);
+  if (start > end) return c.body(null, 416, { 'Content-Range': `bytes */${size}` });
+  return c.body(Readable.toWeb(createReadStream(path, { start, end })), 206, { ...h, 'Content-Range': `bytes ${start}-${end}/${size}`, 'Content-Length': String(end - start + 1) });
+});
+
 // ---- الصفحات: public ثم dist (نسخة الإنتاج من Vite إن وُجدت) ----
 const DIST = resolve('./dist');
 // تخزين الملفات الثابتة في المتصفح: ملفات /assets أسماؤها بصمة (hash) فلا تتغير، وبقية الوسائط يوماً
@@ -135,6 +153,15 @@ app.use('/*', async (c, next) => {
 app.use('/*', serveStatic({ root: './public' }));
 app.use('/*', async (c, next) => (existsSync(DIST) ? serveStatic({ root: './dist' })(c, next) : next()));
 
+// مسارات الصفحات المعروفة (تطابق src/App.tsx — عند إضافة صفحة جديدة أضفها هنا وإلا رجعت بحالة 404)
+const PAGE_ROUTES = new RegExp(
+  '^/(' + [
+    '', 'properties', 'properties/[^/]+', 'invest', 'auctions', 'auctions/[^/]+', 'consult', 'brand', 'verify/[^/]+',
+    'privacy', 'terms', 'disclaimer', 'login', 'signup',
+    'app', 'app/(properties|properties/new|properties/[^/]+/edit|messages|messages/[^/]+|deals|deals/[^/]+|favorites|alerts|profile|auctions|consult|consult/apply|consult/[^/]+|support|admin)',
+  ].join('|') + ')$',
+);
+
 // SPA: أي رابط صفحة (ليس api ولا uploads) يرجع index.html ليتولى React التوجيه
 app.get('*', async (c, next) => {
   const p = c.req.path;
@@ -142,7 +169,8 @@ app.get('*', async (c, next) => {
   if (!(c.req.header('accept') ?? '').includes('text/html')) return next();
   const index = join(DIST, 'index.html');
   if (!existsSync(index)) return next();
-  return c.html(await readFile(index, 'utf8'), 200, { 'Cache-Control': 'no-cache' });
+  // الصفحة غير المعروفة تعرض صفحة 404 الخاصة بالتطبيق لكن بحالة HTTP 404 (لمحركات البحث والأدوات)
+  return c.html(await readFile(index, 'utf8'), PAGE_ROUTES.test(p.replace(/\/+$/, '') || '/') ? 200 : 404, { 'Cache-Control': 'no-cache' });
 });
 
 // ---- الأخطاء ----

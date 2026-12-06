@@ -32,8 +32,8 @@ export default function AuctionDetail() {
   if (!a) return <div className="mx-auto grid max-w-7xl gap-8 px-4 pb-20 pt-32 lg:grid-cols-[1fr_26rem]"><Skeleton className="aspect-[16/10] rounded-2xl" /><Skeleton className="h-96 rounded-2xl" /></div>;
 
   const live = a.status === 'live';
-  const mineOwner = user?.id === a.ownerId;
-  const leading = !!user && user.id === a.leaderId;
+  const mineOwner = a.isOwner;
+  const leading = a.isLeader;
   const value = amount || String(a.minNextBid);
   const p = a.property;
   const facts = [
