@@ -1,15 +1,14 @@
-// مكالمة التأكيد على جوال صاحب الحساب: حقيقية إن كان السيرفر مفعّلاً لها (me.realCalls)، وإلا محاكاة داخل الموقع (رنين ← رد ← «اضغط 1»).
+// تأكيد العملية: مكالمة حقيقية على جوال صاحب الحساب إن كان السيرفر مفعّلاً له (me.realCalls)، وإلا تأكيد مباشر بزر.
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Phone, PhoneOff, Volume2 } from 'lucide-react';
+import { Phone, PhoneOff } from 'lucide-react';
 import { motion } from 'motion/react';
+import { Button } from '@/components/ui/button';
 import { Modal, Spinner } from '@/components/ui/misc';
 import { usePrefs } from '@/providers/prefs';
 import { useAuth } from '@/providers/auth';
 import { api, errText } from '@/lib/api';
 import { cn } from '@/lib/utils';
-
-const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '*', '0', '#'];
 
 type Proof = { callKey: string } | { callId: string };
 type Props = { open: boolean; onClose: () => void; ask: string; busy: boolean; error?: string; dealId: string; step: 'transfer' | 'receipt'; onConfirm: (proof: Proof) => void };
@@ -17,95 +16,32 @@ type Props = { open: boolean; onClose: () => void; ask: string; busy: boolean; e
 export function ConfirmCall(props: Props) {
   const { t } = usePrefs();
   const { me } = useAuth();
+  const real = !!me?.realCalls && !!me.user.phone;
   return (
-    <Modal open={props.open} onClose={props.onClose} title={t('مكالمة التأكيد', 'Confirmation call')} className="max-w-sm">
-      {me?.realCalls && me.user.phone ? <RealCall {...props} /> : <Call {...props} />}
+    <Modal open={props.open} onClose={props.onClose} title={real ? t('مكالمة التأكيد', 'Confirmation call') : t('تأكيد العملية', 'Confirm')} className="max-w-sm">
+      {real ? <RealCall {...props} /> : <PlainConfirm {...props} />}
     </Modal>
   );
 }
 
-// مكوّن داخلي حتى تبدأ المكالمة من جديد مع كل فتح
-function Call({ onClose, ask, busy, error, onConfirm }: Props) {
-  const { t, lang } = usePrefs();
+// بلا مكالمة حقيقية (رقم غير مفعّل له الاتصال): تأكيد مباشر بزر، دون أي مكالمة وهمية
+function PlainConfirm({ onClose, ask, busy, error, onConfirm }: Props) {
+  const { t } = usePrefs();
   const { me } = useAuth();
-  const phone = me?.user.phone;
-  const [answered, setAnswered] = useState(false);
-  const [hint, setHint] = useState('');
-  const [secs, setSecs] = useState(0);
-  const prompt = `${t('معك ضامن.', 'This is Dhamin.')} ${ask} ${t('للتأكيد اضغط على الرقم 1، وللإلغاء اضغط 2.', 'Press 1 to confirm, or 2 to cancel.')}`;
-
-  // قراءة صوتية من المتصفح إن توفرت؛ النص ظاهر دائماً
-  const say = () => {
-    const tts = window.speechSynthesis;
-    if (!tts) return;
-    tts.cancel();
-    const u = new SpeechSynthesisUtterance(prompt);
-    u.lang = lang === 'ar' ? 'ar-SA' : 'en-US';
-    tts.speak(u);
-  };
-  useEffect(() => () => window.speechSynthesis?.cancel(), []);
-  useEffect(() => {
-    if (!answered) return;
-    const id = setInterval(() => setSecs((s) => s + 1), 1000);
-    return () => clearInterval(id);
-  }, [answered]);
-
-  const press = (k: string) => {
-    if (busy) return;
-    window.speechSynthesis?.cancel();
-    if (k === '1') { setHint(''); onConfirm({ callKey: '1' }); }
-    else if (k === '2') onClose();
-    else setHint(t('للتأكيد اضغط 1، وللإلغاء اضغط 2.', 'Press 1 to confirm, or 2 to cancel.'));
-  };
-  const pressRef = useRef(press);
-  pressRef.current = press;
-  useEffect(() => {
-    if (!answered) return;
-    const fn = (e: KeyboardEvent) => { if (KEYS.includes(e.key) && !e.repeat) pressRef.current(e.key); };
-    document.addEventListener('keydown', fn);
-    return () => document.removeEventListener('keydown', fn);
-  }, [answered]);
-
-  if (!phone) return (
+  if (!me?.user.phone) return (
     <div className="space-y-3 text-center">
-      <p className="leading-relaxed">{t('لاستقبال مكالمة التأكيد أضف رقم جوالك أولاً.', 'Add your mobile number to receive the confirmation call.')}</p>
+      <p className="leading-relaxed">{t('لتأكيد العملية أضف رقم جوالك أولاً.', 'Add your mobile number to confirm this.')}</p>
       <Link to="/app/profile" className="font-semibold text-brand-text underline underline-offset-4">{t('افتح ملفي الشخصي', 'Open my profile')}</Link>
     </div>
   );
-
   return (
-    <div className="rounded-3xl bg-deep p-4 text-center text-white">
-      <p className="text-sm text-white/70">{answered ? t('المكالمة جارية', 'Call in progress') : t('مكالمة واردة من ضامن', 'Incoming call from Dhamin')}</p>
-      <p className="num mt-1 text-2xl font-bold" dir="ltr">{phone}</p>
-      {answered && <p className="num mt-0.5 text-sm text-white/70" dir="ltr">{String(Math.floor(secs / 60)).padStart(2, '0')}:{String(secs % 60).padStart(2, '0')}</p>}
-
-      {!answered ? (
-        <>
-          <motion.div aria-hidden className="mx-auto my-7 grid size-24 place-items-center rounded-full bg-white/10" animate={{ boxShadow: ['0 0 0 0 rgba(255,255,255,.35)', '0 0 0 26px rgba(255,255,255,0)'] }} transition={{ duration: 1.3, repeat: Infinity }}>
-            <Phone className="size-10" />
-          </motion.div>
-          <div className="flex justify-center gap-12">
-            <CallButton color="bg-red-600" label={t('رفض', 'Decline')} onClick={onClose}><PhoneOff className="size-7" /></CallButton>
-            <CallButton color="bg-emerald-600" label={t('رد', 'Answer')} onClick={() => { setAnswered(true); say(); }}><Phone className="size-7" /></CallButton>
-          </div>
-        </>
-      ) : (
-        <>
-          <p aria-live="polite" className="mt-4 rounded-2xl bg-white/10 p-3 text-sm leading-relaxed">{prompt}</p>
-          <button type="button" onClick={say} className="mt-2 inline-flex items-center gap-1.5 text-xs text-white/70 underline underline-offset-4"><Volume2 className="size-3.5" />{t('أعد السماع', 'Play again')}</button>
-          {(error || hint) && <p role="alert" className="mt-2 text-sm font-semibold text-amber-300">{error || hint}</p>}
-          <div className="mx-auto mt-2 grid max-w-48 grid-cols-3 gap-2" dir="ltr">
-            {KEYS.map((k) => (
-              <button key={k} type="button" disabled={busy} onClick={() => press(k)}
-                className={cn('num grid h-12 place-items-center rounded-full text-xl font-semibold transition active:scale-95 disabled:opacity-50', k === '1' ? 'bg-emerald-600 ring-4 ring-emerald-400/40' : 'bg-white/10 hover:bg-white/20')}>
-                {k === '1' && busy ? <Spinner className="size-6" /> : k}
-              </button>
-            ))}
-          </div>
-          <div className="mt-3 flex justify-center"><CallButton color="bg-red-600" label={t('إنهاء', 'End')} onClick={onClose}><PhoneOff className="size-7" /></CallButton></div>
-        </>
-      )}
-      <p className="mt-3 text-xs text-white/60">{t('مشروع أكاديمي: المكالمة تظهر داخل الموقع ولا يُجرى اتصال حقيقي.', 'Academic project: the call happens inside the site, no real call is placed.')}</p>
+    <div className="space-y-4 text-center">
+      <p className="leading-relaxed">{ask}</p>
+      {error && <p role="alert" className="text-sm font-medium underline decoration-brand decoration-2 underline-offset-4">{error}</p>}
+      <div className="flex justify-center gap-3">
+        <Button type="button" variant="outline" onClick={onClose}>{t('إلغاء', 'Cancel')}</Button>
+        <Button type="button" loading={busy} onClick={() => onConfirm({ callKey: '1' })}>{t('تأكيد', 'Confirm')}</Button>
+      </div>
     </div>
   );
 }

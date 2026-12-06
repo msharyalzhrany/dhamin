@@ -266,7 +266,7 @@ export async function signDeal(u, dealId, signedName, ip) {
 // ---------------------------------------------------------------------
 // 4) تم التحويل (الدافع) ثم تم الاستلام (المستلم)
 // ---------------------------------------------------------------------
-// التأكيد لا يتم إلا بعد مكالمة على جوال صاحب الحساب والضغط على 1: حقيقية عبر Twilio إن فُعّلت، وإلا محاكاة داخل الموقع
+// التأكيد لا يتم إلا بعد مكالمة على جوال صاحب الحساب والضغط على 1: حقيقية عبر Twilio إن فُعّلت، وإلا تأكيد بزر
 const STEPS = {
   transfer: { side: 'counterpartyId', status: 'awaiting_transfer', forbidden: 'تأكيد التحويل من الطرف الدافع فقط', bad: 'الصفقة ليست في مرحلة التحويل', ask: (n) => `هل حوّلت فعلاً مبلغ ${n} ريال؟ هذا الإجراء لا يمكن التراجع عنه.` },
   receipt: { side: 'ownerId', status: 'awaiting_receipt', forbidden: 'تأكيد الاستلام من الطرف المستلم فقط', bad: 'الصفقة ليست في مرحلة الاستلام', ask: (n) => `هل وصلك مبلغ ${n} ريال كاملاً في حسابك؟ بعد التأكيد تكتمل الصفقة.` },
@@ -288,7 +288,7 @@ function requireCall(u, proof, dealId, step) {
   const ok = realCalls(u.phone) ? useConfirmedCall(proof?.callId, u.id, dealId, step) : proof?.callKey === '1';
   if (!ok) throw new ApiError(400, 'CALL_REQUIRED', 'أكّد العملية بالرد على مكالمة التأكيد والضغط على الرقم 1');
 }
-const byCall = (u) => ` (أُكّد بمكالمة على الجوال المنتهي بـ ${u.phone.slice(-4)})`;
+const byCall = (u) => (realCalls(u.phone) ? ` (أُكّد بمكالمة على الجوال المنتهي بـ ${u.phone.slice(-4)})` : '');
 
 export async function confirmTransfer(u, dealId, proof) {
   const d = await dealAtStep(u, dealId, 'transfer');
