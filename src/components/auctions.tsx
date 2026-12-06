@@ -16,8 +16,8 @@ import { useToast } from '@/providers/toast';
 import type { Property } from '@/lib/types';
 
 export type Auction = {
-  id: string; ownerId: string; startPrice: number; minIncrement: number; currentPrice: number; minNextBid: number;
-  bidsCount: number; leaderId: string | null; leaderName: string | null; status: 'live' | 'ended'; endsAt: string; createdAt: string;
+  id: string; isOwner: boolean; startPrice: number; minIncrement: number; currentPrice: number; minNextBid: number;
+  bidsCount: number; isLeader: boolean; leaderName: string | null; status: 'live' | 'ended'; endsAt: string; createdAt: string;
   property: { id: string; title: string; district: string; propertyType: string; price: number; areaSqm: number | null; bedrooms: number | null; bathrooms: number | null; cover: string | null };
 };
 

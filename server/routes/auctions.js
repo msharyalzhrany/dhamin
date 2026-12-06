@@ -4,7 +4,7 @@ import { Hono } from 'hono';
 import { z } from 'zod';
 import { and, desc, eq, inArray } from 'drizzle-orm';
 import { db, auctions, bids, properties, user } from '../db/index.js';
-import { requireAuth, readJson, parse, ApiError, notAdmin } from '../lib/http.js';
+import { requireAuth, readJson, parse, ApiError, notAdmin, getUser } from '../lib/http.js';
 import { mediaSummary } from '../lib/dealLogic.js';
 
 export const auctionsRoutes = new Hono();
@@ -12,7 +12,8 @@ export const auctionsRoutes = new Hono();
 const firstName = (n) => n?.trim().split(/\s+/)[0] ?? null;
 
 // يبني شكل المزاد للواجهة: السعر الحالي، عدد المزايدات، الفائز، الحالة حسب الوقت
-async function build(rows) {
+// لا نكشف معرّفات المستخدمين للعامة: نرجع فقط isOwner / isLeader بالنسبة للزائر الحالي
+async function build(rows, viewerId = null) {
   if (!rows.length) return [];
   const ids = rows.map((r) => r.auction.id);
   const [allBids, media] = await Promise.all([
@@ -28,13 +29,13 @@ async function build(rows) {
     const ended = a.endsAt.getTime() <= now || p.status !== 'active';
     return {
       id: a.id,
-      ownerId: a.ownerId,
+      isOwner: !!viewerId && a.ownerId === viewerId,
       startPrice: a.startPrice,
       minIncrement: a.minIncrement,
       currentPrice: top?.amount ?? a.startPrice,
       minNextBid: top ? top.amount + a.minIncrement : a.startPrice,
       bidsCount: mine.length,
-      leaderId: top?.bidderId ?? null,
+      isLeader: !!viewerId && top?.bidderId === viewerId,
       leaderName: firstName(top?.name),
       status: ended ? 'ended' : 'live',
       endsAt: a.endsAt,
@@ -51,7 +52,7 @@ const selectRows = () => db.select({ auction: auctions, property: properties }).
 
 // GET /api/auctions — عام: الجارية أولاً حسب الأقرب انتهاءً
 auctionsRoutes.get('/', async (c) => {
-  const items = await build(await selectRows().orderBy(desc(auctions.createdAt)));
+  const items = await build(await selectRows().orderBy(desc(auctions.createdAt)), (await getUser(c))?.id);
   items.sort((a, b) => (a.status === b.status ? (a.status === 'live' ? a.endsAt - b.endsAt : b.endsAt - a.endsAt) : a.status === 'live' ? -1 : 1));
   return c.json({ items });
 });
@@ -61,8 +62,8 @@ auctionsRoutes.get('/mine', requireAuth, async (c) => {
   const u = c.get('user');
   const bidOn = await db.selectDistinct({ id: bids.auctionId }).from(bids).where(eq(bids.bidderId, u.id));
   const [owned, bidding] = await Promise.all([
-    build(await selectRows().where(eq(auctions.ownerId, u.id)).orderBy(desc(auctions.createdAt))),
-    bidOn.length ? build(await selectRows().where(inArray(auctions.id, bidOn.map((b) => b.id))).orderBy(desc(auctions.createdAt))) : [],
+    build(await selectRows().where(eq(auctions.ownerId, u.id)).orderBy(desc(auctions.createdAt)), u.id),
+    bidOn.length ? build(await selectRows().where(inArray(auctions.id, bidOn.map((b) => b.id))).orderBy(desc(auctions.createdAt)), u.id) : [],
   ]);
   return c.json({ owned, bidding });
 });
@@ -71,7 +72,7 @@ auctionsRoutes.get('/mine', requireAuth, async (c) => {
 auctionsRoutes.get('/:id', async (c) => {
   const rows = await selectRows().where(eq(auctions.id, c.req.param('id')));
   if (!rows.length) throw new ApiError(404, 'NOT_FOUND', 'المزاد غير موجود');
-  const [item] = await build(rows);
+  const [item] = await build(rows, (await getUser(c))?.id);
   const history = await db.select({ id: bids.id, amount: bids.amount, at: bids.createdAt, name: user.name })
     .from(bids).innerJoin(user, eq(user.id, bids.bidderId))
     .where(eq(bids.auctionId, item.id)).orderBy(desc(bids.amount)).limit(30);

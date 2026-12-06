@@ -26,7 +26,7 @@ function Table({ items, me }: { items: Auction[]; me?: string }) {
               <p className="text-sm text-muted">{a.status === 'live' ? t('ينتهي', 'Ends') : t('انتهى', 'Ended')} {date(a.endsAt, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', calendar: 'gregory' })}</p>
             </div>
             <div className="text-end"><p className="num font-bold">{money(a.currentPrice)}</p><p className="text-sm text-muted"><span className="num">{num(a.bidsCount)}</span> {t('مزايدة', 'bids')}</p></div>
-            {a.status === 'live' ? <Badge tone="solid">{me && a.leaderId === me ? t('أنت المتصدّر', 'You lead') : t('جاري', 'Live')}</Badge> : <Badge tone="outline">{me && a.leaderId === me ? t('فزت بالمزاد', 'You won') : t('منتهي', 'Ended')}</Badge>}
+            {a.status === 'live' ? <Badge tone="solid">{a.isLeader ? t('أنت المتصدّر', 'You lead') : t('جاري', 'Live')}</Badge> : <Badge tone="outline">{a.isLeader ? t('فزت بالمزاد', 'You won') : t('منتهي', 'Ended')}</Badge>}
           </Link>
         </li>
       ))}
