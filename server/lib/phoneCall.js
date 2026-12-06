@@ -61,11 +61,18 @@ export function twilioSignature(token, url, params) {
 }
 
 // طلبات Twilio: أول طلب يأخذ نص المكالمة، ثم ضغطة المفتاح أو انتهاء المكالمة. يعيد TwiML
-export function handleWebhook(id, params, signature) {
+// search: ما أضافه Twilio لرابطنا (في الحساب التجريبي يمر الطلب عبر وسيط يضيف متغيرات)، والتوقيع يغطي الرابط كما طُلب
+export function handleWebhook(id, params, signature, search = '') {
   const cfg = config();
-  const want = cfg && Buffer.from(twilioSignature(cfg.token, `${cfg.base}/api/calls/${id}`, params));
   const got = Buffer.from(signature ?? '');
-  if (!want || want.length !== got.length || !timingSafeEqual(want, got)) throw new ApiError(403, 'FORBIDDEN', 'توقيع غير صالح');
+  const ok = cfg && [search, ''].some((q) => {
+    const want = Buffer.from(twilioSignature(cfg.token, `${cfg.base}/api/calls/${id}${q}`, params));
+    return want.length === got.length && timingSafeEqual(want, got);
+  });
+  if (!ok) {
+    console.error('توقيع Twilio غير صالح. متغيرات الرابط:', search.replace(/=[^&]*/g, '').slice(0, 80) || 'لا شيء', '· الحقول:', Object.keys(params).join(','));
+    throw new ApiError(403, 'FORBIDDEN', 'توقيع غير صالح');
+  }
   const c = calls.get(id);
   if (!live(c) || c.status !== 'calling') return doc('');
   const ended = ['completed', 'busy', 'failed', 'no-answer', 'canceled'].includes(params.CallStatus);

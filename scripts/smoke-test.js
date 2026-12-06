@@ -106,12 +106,12 @@ section('المكالمة الحقيقية (Twilio وهمي)');
   let sent;
   globalThis.fetch = async (url, o) => { sent = { url, body: o.body }; return { ok: true }; };
   const start = () => P.startCall({ userId: 'u1', phone: '+966500000000', dealId: 'd1', step: 'transfer', ask: 'اختبار <&>' });
-  const hook = (id, params) => { return P.handleWebhook(id, params, P.twilioSignature('test-token', `https://calls.test/api/calls/${id}`, params)); };
+  const hook = (id, params, q = '') => P.handleWebhook(id, params, P.twilioSignature('test-token', `https://calls.test/api/calls/${id}${q}`, params), q);
   const answer = (id, Digits) => hook(id, { Digits });
   const id = await start();
   check('المكالمة تُرسل لجوال المستخدم', sent.body.get('To') === '+966500000000' && sent.body.get('Url') === `https://calls.test/api/calls/${id}` && !sent.body.has('Twiml'));
-  const first = hook(id, { CallStatus: 'in-progress' });
-  check('أول طلب يرجع نص المكالمة دون تغيير حالتها', first.includes('<Gather') && !first.includes('<&>') && P.callStatus(id, 'u1') === 'calling');
+  const first = hook(id, { CallStatus: 'in-progress' }, '?t=1'); // طلب Twilio برابط فيه متغيرات
+  check('أول طلب (بمتغيرات في الرابط) يرجع نص المكالمة دون تغيير حالتها', first.includes('<Gather') && !first.includes('<&>') && P.callStatus(id, 'u1') === 'calling');
   check('مكالمة واحدة جارية لكل مستخدم', (await start()) === id);
   let rejected = false;
   try { P.handleWebhook(id, { Digits: '1' }, 'forged'); } catch (e) { rejected = e.status === 403; }
