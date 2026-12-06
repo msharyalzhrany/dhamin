@@ -26,6 +26,7 @@ callsRoutes.get('/:id', requireAuth, (c) => {
 
 callsRoutes.post('/:id', async (c) => {
   const params = Object.fromEntries(new URLSearchParams(await c.req.text()));
-  const twiml = handleWebhook(c.req.param('id'), params, c.req.header('x-twilio-signature'), new URL(c.req.url).search);
+  const twiml = handleWebhook(c.req.param('id'), params, c.req.header('x-twilio-signature'), new URL(c.req.url).search,
+    `url=${c.req.url} host=${c.req.header('host')} proto=${c.req.header('x-forwarded-proto')} ua=${c.req.header('user-agent')} headers=${[...c.req.raw.headers.keys()].filter((h) => h.startsWith('x-twilio')).join(',')}`);
   return c.body(twiml, 200, { 'Content-Type': 'text/xml; charset=utf-8' });
 });
