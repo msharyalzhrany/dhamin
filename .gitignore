@@ -7,3 +7,4 @@ uploads/
 .DS_Store
 *.zip
 backup/
+tsconfig.tsbuildinfo
