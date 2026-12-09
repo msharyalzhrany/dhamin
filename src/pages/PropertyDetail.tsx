@@ -138,6 +138,9 @@ function Detail({ p, onFav }: { p: Property; onFav: () => void }) {
               </div>
               <p className="relative mt-4 text-xs text-mist/60">{t('العنوان الدقيق يُشارك داخل المحادثة بعد الاتفاق.', 'The exact address is shared in chat once you agree.')}</p>
             </div>
+            {/* الحي فقط، لا العنوان: الموقع الدقيق لا يُكشف قبل الاتفاق */}
+            <iframe title={t(`خريطة حي ${district}`, `Map of ${district} district`)} loading="lazy" referrerPolicy="no-referrer" className="h-72 w-full rounded-3xl border border-line"
+              src={`https://maps.google.com/maps?q=${encodeURIComponent(`${district}, ${L(meta.city)}`)}&z=14&hl=${lang}&output=embed`} />
           </section>
 
           {o && (

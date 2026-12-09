@@ -49,6 +49,7 @@ app.use(
       imgSrc: ["'self'", 'data:', 'blob:'],
       fontSrc: ["'self'", 'data:'],
       connectSrc: ["'self'"],
+      frameSrc: ['https://maps.google.com', 'https://www.google.com'], // خريطة الحي في صفحة العقار
       objectSrc: ["'none'"],
       baseUri: ["'self'"],
       frameAncestors: ["'self'"],
