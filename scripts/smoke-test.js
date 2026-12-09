@@ -268,6 +268,12 @@ async function main() {
   check('فلتر المساحة', r.data.items.length === 1 && r.data.items[0].id === PS);
   r = await anon.get('/api/properties?maxArea=100');
   check('فلتر maxArea', r.data.items.length === 0);
+  r = await anon.get('/api/properties?bathrooms=4');
+  check('فلتر دورات المياه: 4 يشمل فيلا بـ4', r.data.items.some((i) => i.id === PS));
+  r = await anon.get('/api/properties?bathrooms=5');
+  check('فلتر دورات المياه: 5 يستبعد فيلا بـ4', !r.data.items.some((i) => i.id === PS));
+  r = await anon.get('/api/properties?bathrooms=abc');
+  check('bathrooms غير رقمي → 400', r.status === 400);
   r = await anon.get('/api/properties?amenity=bad');
   check('amenity غير معروف → 400', r.status === 400);
   r = await anon.get('/api/properties?listingType=rent&district=al-hamra');

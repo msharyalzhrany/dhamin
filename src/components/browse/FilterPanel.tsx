@@ -120,11 +120,12 @@ export function FilterPanel({ params, update, reset }: { params: URLSearchParams
   const pushQ = useDebouncedFn((v: string) => update({ q: v.trim() || null }));
   const set = (k: string, v: string) => update({ [k]: params.get(k) === v ? null : v });
   const rooms = params.get('bedrooms');
+  const baths = params.get('bathrooms');
   const type = params.get('propertyType');
   const amenities = (params.get('amenity') ?? '').split(',').filter(Boolean);
   const toggleAmenity = (id: string) => update({ amenity: (amenities.includes(id) ? amenities.filter((a) => a !== id) : [...amenities, id]).join(',') || null });
   // اختيار نوع بلا غرف يلغي فلتر الغرف (والمرافق للأرض) حتى لا تُفرَّغ النتائج بفلتر مخفي
-  const setType = (id: string) => update({ propertyType: type === id ? null : id, ...(type !== id && NO_ROOMS.includes(id) ? { bedrooms: null } : {}), ...(type !== id && id === 'land' ? { amenity: null } : {}) });
+  const setType = (id: string) => update({ propertyType: type === id ? null : id, ...(type !== id && NO_ROOMS.includes(id) ? { bedrooms: null, bathrooms: null } : {}), ...(type !== id && id === 'land' ? { amenity: null } : {}) });
 
   return (
     <div className="space-y-7">
@@ -162,6 +163,15 @@ export function FilterPanel({ params, update, reset }: { params: URLSearchParams
         <div className="flex flex-wrap gap-2">
           <Chip active={!rooms} onClick={() => update({ bedrooms: null })}>{t('الكل', 'Any')}</Chip>
           {ROOMS.map((r) => <Chip key={r} active={rooms === r} onClick={() => set('bedrooms', r)} className="num min-w-11">{r === '5' ? '5+' : r}</Chip>)}
+        </div>
+      </Group>
+      )}
+
+      {(!type || !NO_ROOMS.includes(type)) && (
+      <Group title={t('دورات المياه', 'Bathrooms')}>
+        <div className="flex flex-wrap gap-2">
+          <Chip active={!baths} onClick={() => update({ bathrooms: null })}>{t('الكل', 'Any')}</Chip>
+          {ROOMS.map((r) => <Chip key={r} active={baths === r} onClick={() => set('bathrooms', r)} className="num min-w-11">{r === '5' ? '5+' : r}</Chip>)}
         </div>
       </Group>
       )}
