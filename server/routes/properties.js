@@ -107,6 +107,7 @@ const listQuery = z.object({
   maxPrice: z.coerce.number().int().min(0).optional(),
   maxMinInvestment: z.coerce.number().int().min(0).optional(), // ميزانية المستثمر
   bedrooms: z.coerce.number().int().min(0).optional(),
+  bathrooms: z.coerce.number().int().min(0).optional(),
   minArea: z.coerce.number().int().min(0).optional(),
   maxArea: z.coerce.number().int().min(0).optional(),
   // مرفق أو أكثر مفصولة بفاصلة، والعقار يجب أن يحويها كلها
@@ -128,6 +129,7 @@ propertiesRoutes.get('/', async (c) => {
   if (q.minPrice !== undefined) conds.push(gte(properties.price, q.minPrice));
   if (q.maxPrice !== undefined) conds.push(lte(properties.price, q.maxPrice));
   if (q.bedrooms !== undefined) conds.push(gte(properties.bedrooms, q.bedrooms));
+  if (q.bathrooms !== undefined) conds.push(gte(properties.bathrooms, q.bathrooms));
   if (q.minArea !== undefined) conds.push(gte(properties.areaSqm, q.minArea));
   if (q.maxArea !== undefined) conds.push(lte(properties.areaSqm, q.maxArea));
   for (const a of q.amenity ?? []) conds.push(like(properties.amenities, `%"${a}"%`)); // المصفوفة مخزنة كنص JSON

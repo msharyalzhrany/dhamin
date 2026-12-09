@@ -18,7 +18,7 @@ import type { Property } from '@/lib/types';
 
 type ListRes = { items: Property[]; page: number; pageSize: number; total: number };
 const PAGE_SIZE = 12;
-const FILTER_KEYS = ['listingType', 'propertyType', 'usage', 'district', 'minPrice', 'maxPrice', 'bedrooms', 'amenity', 'maxMinInvestment', 'minArea', 'maxArea', 'q'];
+const FILTER_KEYS = ['listingType', 'propertyType', 'usage', 'district', 'minPrice', 'maxPrice', 'bedrooms', 'bathrooms', 'amenity', 'maxMinInvestment', 'minArea', 'maxArea', 'q'];
 
 export default function Properties() {
   const { t, lang, num, money, L } = usePrefs();
@@ -82,6 +82,7 @@ export default function Properties() {
     if (get('propertyType')) c.push({ key: 'pt', label: nameOf(meta.propertyTypes, get('propertyType'), lang), clear: { propertyType: null } });
     if (get('usage')) c.push({ key: 'us', label: nameOf(meta.usages, get('usage'), lang), clear: { usage: null } });
     if (get('bedrooms')) c.push({ key: 'bd', label: t(`${get('bedrooms')}+ غرف`, `${get('bedrooms')}+ beds`), clear: { bedrooms: null } });
+    if (get('bathrooms')) c.push({ key: 'ba', label: t(`${get('bathrooms')}+ دورات مياه`, `${get('bathrooms')}+ baths`), clear: { bathrooms: null } });
     const am = (get('amenity') ?? '').split(',').filter(Boolean);
     for (const a of am) c.push({ key: `am-${a}`, label: nameOf(meta.amenities, a, lang), clear: { amenity: am.filter((x) => x !== a).join(',') || null } });
     if (get('minArea') || get('maxArea')) c.push({ key: 'ar', label: [t('المساحة', 'Area'), get('minArea') && `${t('من', 'from')} ${get('minArea')}`, get('maxArea') && `${t('إلى', 'to')} ${get('maxArea')}`, t('م²', 'm²')].filter(Boolean).join(' '), clear: { minArea: null, maxArea: null } });
