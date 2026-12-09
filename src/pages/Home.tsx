@@ -313,6 +313,27 @@ function Faq() {
   );
 }
 
+function Tour() {
+  const { t, lang } = usePrefs();
+  const [vl, setVl] = useState(lang);
+  useEffect(() => setVl(lang), [lang]); // تغيير لغة الموقع يغيّر لغة الفيديو، ويمكن تبديلها هنا وحدها
+  return (
+    <section id="tour" className="scroll-mt-16 px-5 py-24 sm:px-8">
+      <div className="mx-auto max-w-5xl">
+        <Reveal><SectionHead align="center" eyebrow={t('شاهد ضامن', 'Watch Dhamin')} title={t('تعرّف على ضامن في دقيقة.', 'Meet Dhamin in a minute.')} /></Reveal>
+        <div className="mt-6 flex justify-center gap-2" role="group" aria-label={t('لغة الفيديو', 'Video language')}>
+          {(['ar', 'en'] as const).map((l) => (
+            <button key={l} onClick={() => setVl(l)} aria-pressed={vl === l} className={cn('rounded-full border px-5 py-2 text-sm font-semibold transition', vl === l ? 'border-brand bg-brand text-on-brand' : 'border-line bg-surface text-muted hover:text-ink')}>{l === 'ar' ? 'العربية' : 'English'}</button>
+          ))}
+        </div>
+        <video key={vl} controls playsInline preload="metadata" className="mx-auto mt-6 aspect-video w-full rounded-2xl bg-black shadow-card" aria-label={t('فيديو تعريفي بضامن', 'Dhamin introduction video')}>
+          <source src={`/video/tour-${vl}.mp4`} type="video/mp4" />
+        </video>
+      </div>
+    </section>
+  );
+}
+
 function Cta() {
   const { t } = usePrefs();
   return (
@@ -408,5 +429,5 @@ function PromoTicker({ variant = TICKER_VARIANT }: { variant?: number }) {
 
 export default function Home() {
   const { t } = usePrefs();
-  return (<><VideoPortal /><div className="relative z-10 -mt-[100svh] rounded-t-3xl bg-bg shadow-[0_-24px_50px_-20px_rgb(0_0_0/.35)]"><Start /><ListingGrid eyebrow={t('للتملّك', 'To own')} title={t('عقارات للبيع', 'Properties for Sale')} query="listingType=sale" to="/properties?listingType=sale" /><ListingGrid soft eyebrow={t('للسكن', 'To live in')} title={t('عقارات للإيجار', 'Properties for Rent')} query="listingType=rent" to="/properties?listingType=rent" /><LiveAuctions /><Intro /><How /><Stats /><Trust /><Services /><InvestTeaser /><Faq /><Cta /></div></>);
+  return (<><VideoPortal /><div className="relative z-10 -mt-[100svh] rounded-t-3xl bg-bg shadow-[0_-24px_50px_-20px_rgb(0_0_0/.35)]"><Start /><ListingGrid eyebrow={t('للتملّك', 'To own')} title={t('عقارات للبيع', 'Properties for Sale')} query="listingType=sale" to="/properties?listingType=sale" /><ListingGrid soft eyebrow={t('للسكن', 'To live in')} title={t('عقارات للإيجار', 'Properties for Rent')} query="listingType=rent" to="/properties?listingType=rent" /><LiveAuctions /><Intro /><How /><Stats /><Trust /><Services /><InvestTeaser /><Faq /><Tour /><Cta /></div></>);
 }
