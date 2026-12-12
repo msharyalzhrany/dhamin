@@ -29,7 +29,7 @@ export function DeleteListing({ id, title, onDeleted, className }: { id: string;
     <>
       <Button size="sm" variant="ghost" className={className} onClick={() => setOpen(true)}><Trash2 className="size-4" />{t('حذف', 'Delete')}</Button>
       <Modal open={open} onClose={() => setOpen(false)} title={t('حذف الإعلان؟', 'Delete this listing?')}>
-        <p className="text-sm leading-relaxed text-muted">{t('سيُحذف الإعلان وصوره ومحادثاته نهائياً ولا يمكن التراجع.', 'The listing, its photos and its chats will be deleted permanently.')}</p>
+        <p className="text-sm leading-relaxed text-muted">{t('سيُحذف الإعلان من الموقع ولا يمكن التراجع.', 'The listing will be removed from the site. This cannot be undone.')}</p>
         <p className="mt-3 rounded-xl bg-surface-2 p-3 text-sm font-semibold">{title}</p>
         <div className="mt-5 flex justify-end gap-2">
           <Button variant="ghost" onClick={() => setOpen(false)}>{t('إلغاء', 'Cancel')}</Button>

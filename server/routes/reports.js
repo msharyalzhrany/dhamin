@@ -29,7 +29,7 @@ reportsRoutes.post('/', rateLimit({ name: 'report', max: 10, windowMs: 3_600_000
   if (b.dealId) propertyId = (await getDealFor(b.dealId, u.id)).propertyId; // طرفا الصفقة فقط
   else {
     const [p] = await db.select({ ownerId: properties.ownerId, status: properties.status }).from(properties).where(eq(properties.id, propertyId));
-    if (!p || p.status === 'archived') throw new ApiError(404, 'NOT_FOUND', 'العقار غير موجود');
+    if (!p || p.status === 'archived' || p.status === 'deleted') throw new ApiError(404, 'NOT_FOUND', 'العقار غير موجود');
     if (p.ownerId === u.id) throw new ApiError(400, 'OWN_PROPERTY', 'هذا إعلانك');
   }
   const [dup] = await db.select({ id: reports.id }).from(reports).where(and(eq(reports.reporterId, u.id), eq(reports.propertyId, propertyId),

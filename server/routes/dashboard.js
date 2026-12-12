@@ -16,7 +16,7 @@ const dayKey = (ms) => new Date(ms + RIYADH_MS).toISOString().slice(0, 10);
 
 dashboardRoutes.get('/', async (c) => {
   const u = c.get('user');
-  const mine = await db.select().from(properties).where(eq(properties.ownerId, u.id));
+  const mine = (await db.select().from(properties).where(eq(properties.ownerId, u.id))).filter((p) => p.status !== 'deleted');
   const myIds = mine.map((p) => p.id);
   const since = new Date(Date.now() - 31 * 24 * 3600 * 1000);
 

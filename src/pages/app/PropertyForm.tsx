@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
-import { AlertCircle, ArrowRight, Check, KeyRound, Lock, Save, TrendingUp, Tag } from 'lucide-react';
+import { AlertCircle, ArrowRight, Check, KeyRound, Save, TrendingUp, Tag } from 'lucide-react';
 import { Button, buttonStyles } from '@/components/ui/button';
 import { Field, Input, Select, Textarea } from '@/components/ui/field';
 import { Chip, Skeleton } from '@/components/ui/misc';
@@ -144,14 +144,17 @@ export default function PropertyForm() {
     };
     try {
       let pid = id!;
-      if (editing) await api(`/properties/${id}`, { method: 'PATCH', body: base });
+      const kind = {
+        listingType: d.listingType, propertyType: d.propertyType, usage: d.usage,
+        ...(d.listingType === 'rent' ? { rentPeriod: d.rentPeriod } : {}),
+        ...(isInvest ? { investment: { targetAmount: toInt(d.target), minInvestment: toInt(d.minInv), durationMonths: toInt(d.months), expectedReturnPct: toDec(d.ret) } } : {}),
+      };
+      if (editing) await api(`/properties/${id}`, { method: 'PATCH', body: { ...base, ...kind } });
       else {
         const r = await api<{ id: string }>('/properties', {
           method: 'POST',
           body: {
-            ...base, listingType: d.listingType, propertyType: d.propertyType, usage: d.usage,
-            ...(d.listingType === 'rent' ? { rentPeriod: d.rentPeriod } : {}),
-            ...(isInvest ? { investment: { targetAmount: toInt(d.target), minInvestment: toInt(d.minInv), durationMonths: toInt(d.months), expectedReturnPct: toDec(d.ret) } } : {}),
+            ...base, ...kind,
           },
         });
         pid = r.id;
@@ -194,7 +197,6 @@ export default function PropertyForm() {
     { id: 'rent' as const, icon: KeyRound, ar: 'إيجار', en: 'Rent out', hint: t('أجّره شهرياً أو سنوياً', 'Rent monthly or yearly') },
     { id: 'invest' as const, icon: TrendingUp, ar: 'استثمار', en: 'Invest', hint: t('اجمع تمويلاً من مستثمرين', 'Raise funds from investors') },
   ];
-  const locked = editing;
   const showRooms = d.propertyType !== 'land';
   const lastStep = step === steps.length - 1;
 
@@ -236,12 +238,11 @@ export default function PropertyForm() {
                 <>
                   <div>
                     <h2 className="text-xl font-bold">{t('ماذا تريد أن تفعل بعقارك؟', 'What do you want to do?')}</h2>
-                    {locked && <p className="mt-1 flex items-center gap-1.5 text-xs text-muted"><Lock className="size-3.5" />{t('لا يمكن تغيير النوع بعد النشر', "Type can't be changed after publishing")}</p>}
                   </div>
                   <div role="radiogroup" aria-label={t('نوع الإعلان', 'Listing type')} className="grid gap-3 sm:grid-cols-3">
                     {lt.map(({ id: k, icon: I, ar, en, hint }) => (
-                      <button key={k} type="button" role="radio" aria-checked={d.listingType === k} disabled={locked && d.listingType !== k} onClick={() => set('listingType', k)}
-                        className={cn('flex flex-col items-start gap-2 rounded-3xl border-2 p-5 text-start transition-all disabled:opacity-40', d.listingType === k ? 'border-brand bg-brand-soft' : 'border-line hover:border-brand/50')}>
+                      <button key={k} type="button" role="radio" aria-checked={d.listingType === k} onClick={() => set('listingType', k)}
+                        className={cn('flex flex-col items-start gap-2 rounded-3xl border-2 p-5 text-start transition-all', d.listingType === k ? 'border-brand bg-brand-soft' : 'border-line hover:border-brand/50')}>
                         <span className={cn('grid size-11 place-items-center rounded-2xl', d.listingType === k ? 'bg-brand text-on-brand' : 'bg-surface-2')}><I className="size-5" /></span>
                         <span className="text-lg font-bold">{t(ar, en)}</span>
                         <span className="text-xs text-muted">{hint}</span>
@@ -250,10 +251,10 @@ export default function PropertyForm() {
                   </div>
                   <div className="grid gap-4 sm:grid-cols-2">
                     <Field label={t('نوع العقار', 'Property type')}>{(fid) => (
-                      <Select id={fid} value={d.propertyType} disabled={locked} onChange={(e) => set('propertyType', e.target.value)}>{meta.propertyTypes.map((p) => <option key={p.id} value={p.id}>{p[lang]}</option>)}</Select>
+                      <Select id={fid} value={d.propertyType} onChange={(e) => set('propertyType', e.target.value)}>{meta.propertyTypes.map((p) => <option key={p.id} value={p.id}>{p[lang]}</option>)}</Select>
                     )}</Field>
                     <Field label={t('الاستخدام', 'Usage')}>{(fid) => (
-                      <Select id={fid} value={d.usage} disabled={locked} onChange={(e) => set('usage', e.target.value)}>{meta.usages.map((p) => <option key={p.id} value={p.id}>{p[lang]}</option>)}</Select>
+                      <Select id={fid} value={d.usage} onChange={(e) => set('usage', e.target.value)}>{meta.usages.map((p) => <option key={p.id} value={p.id}>{p[lang]}</option>)}</Select>
                     )}</Field>
                   </div>
                 </>
@@ -274,7 +275,7 @@ export default function PropertyForm() {
                     )}</Field>
                     {d.listingType === 'rent' && (
                       <Field label={t('فترة الإيجار', 'Rent period')} error={errs.rentPeriod}>{(fid) => (
-                        <Select id={fid} value={d.rentPeriod} disabled={locked} onChange={(e) => set('rentPeriod', e.target.value)}>{meta.rentPeriods.map((p) => <option key={p.id} value={p.id}>{p[lang]}</option>)}</Select>
+                        <Select id={fid} value={d.rentPeriod} onChange={(e) => set('rentPeriod', e.target.value)}>{meta.rentPeriods.map((p) => <option key={p.id} value={p.id}>{p[lang]}</option>)}</Select>
                       )}</Field>
                     )}
                     <Field label={t('المساحة (م²)', 'Area (m²)')} error={errs.areaSqm}>{(fid) => (
@@ -316,13 +317,12 @@ export default function PropertyForm() {
                 <>
                   <div>
                     <h2 className="text-xl font-bold">{t('بيانات الفرصة الاستثمارية', 'Investment details')}</h2>
-                    {locked && <p className="mt-1 flex items-center gap-1.5 text-xs text-muted"><Lock className="size-3.5" />{t('لا يمكن تعديل شروط الاستثمار بعد النشر', "Investment terms can't be edited after publishing")}</p>}
                   </div>
                   <div className="grid gap-4 sm:grid-cols-2">
-                    <Field label={t('المبلغ المطلوب جمعه (ر.س)', 'Target amount (SAR)')} error={errs.target}>{(fid) => <Input id={fid} inputMode="numeric" dir="ltr" className="text-start" disabled={locked} value={d.target} onChange={(e) => set('target', digits(e.target.value))} placeholder="1000000" />}</Field>
-                    <Field label={t('الحد الأدنى للاستثمار (ر.س)', 'Minimum investment (SAR)')} error={errs.minInv} hint={t('يجب ألا يتجاوز المبلغ المطلوب', 'Must not exceed the target')}>{(fid) => <Input id={fid} inputMode="numeric" dir="ltr" className="text-start" disabled={locked} value={d.minInv} onChange={(e) => set('minInv', digits(e.target.value))} placeholder="5000" />}</Field>
-                    <Field label={t('مدة الاستثمار (شهر)', 'Term (months)')} error={errs.months}>{(fid) => <Input id={fid} inputMode="numeric" dir="ltr" className="text-start" disabled={locked} value={d.months} onChange={(e) => set('months', digits(e.target.value))} placeholder="24" />}</Field>
-                    <Field label={t('العائد المتوقع (٪)', 'Expected return (%)')} error={errs.ret}>{(fid) => <Input id={fid} inputMode="decimal" dir="ltr" className="text-start" disabled={locked} value={d.ret} onChange={(e) => set('ret', e.target.value.replace(/[^\d.٫]/g, ''))} placeholder="8.5" />}</Field>
+                    <Field label={t('المبلغ المطلوب جمعه (ر.س)', 'Target amount (SAR)')} error={errs.target}>{(fid) => <Input id={fid} inputMode="numeric" dir="ltr" className="text-start" value={d.target} onChange={(e) => set('target', digits(e.target.value))} placeholder="1000000" />}</Field>
+                    <Field label={t('الحد الأدنى للاستثمار (ر.س)', 'Minimum investment (SAR)')} error={errs.minInv} hint={t('يجب ألا يتجاوز المبلغ المطلوب', 'Must not exceed the target')}>{(fid) => <Input id={fid} inputMode="numeric" dir="ltr" className="text-start" value={d.minInv} onChange={(e) => set('minInv', digits(e.target.value))} placeholder="5000" />}</Field>
+                    <Field label={t('مدة الاستثمار (شهر)', 'Term (months)')} error={errs.months}>{(fid) => <Input id={fid} inputMode="numeric" dir="ltr" className="text-start" value={d.months} onChange={(e) => set('months', digits(e.target.value))} placeholder="24" />}</Field>
+                    <Field label={t('العائد المتوقع (٪)', 'Expected return (%)')} error={errs.ret}>{(fid) => <Input id={fid} inputMode="decimal" dir="ltr" className="text-start" value={d.ret} onChange={(e) => set('ret', e.target.value.replace(/[^\d.٫]/g, ''))} placeholder="8.5" />}</Field>
                   </div>
                 </>
               )}

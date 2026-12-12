@@ -1,7 +1,7 @@
 // لوحة الإدارة /app/admin?s=… — نظرة عامة، بلاغات، تذاكر، مستشارون، ثم المستخدمون والإعلانات والصفقات
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Pencil, Trash2 } from 'lucide-react';
+import { Pencil, Trash2, SquarePen } from 'lucide-react';
 import { usePrefs } from '@/providers/prefs';
 import { useToast } from '@/providers/toast';
 import { useAuth } from '@/providers/auth';
@@ -31,6 +31,7 @@ const ACCOUNT: Record<string, [string, string]> = { individual: ['فرد', 'Indi
 const PROP: Record<string, [string, string, string]> = {
   active: ['نشط', 'Active', 'bg-emerald-600 text-white'], reserved: ['محجوز', 'Reserved', 'bg-amber-400 text-black'],
   closed: ['مغلق', 'Closed', 'bg-surface-2 text-muted'], archived: ['مخفي', 'Hidden', 'bg-red-600 text-white'],
+  deleted: ['حذفه المالك', 'Deleted by owner', 'bg-surface-2 text-muted'],
 };
 const DEAL_STATUSES: DealStatus[] = ['negotiating', 'agreed', 'awaiting_signatures', 'awaiting_transfer', 'awaiting_receipt', 'completed', 'cancelled', 'disputed'];
 
@@ -112,7 +113,12 @@ export default function Admin() {
             { head: t('المالك', 'Owner'), cell: (p) => who(p.ownerId) },
             { head: t('الحالة', 'Status'), cell: (p) => { const s = PROP[p.status]; return s ? <span className={cn('rounded-full px-2.5 py-1 text-xs font-bold', s[2])}>{t(s[0], s[1])}</span> : p.status; } },
           ]}
-          actions={(p) => rowActions({ kind: 'properties', id: p.id, name: p.title }, { title: p.title, price: String(p.price), status: p.status })} />
+          actions={(p) => (
+            <span className="inline-flex gap-1">
+              <Link to={`/app/properties/${p.id}/edit`} className={iconBtn} aria-label={`${t('تعديل كامل', 'Full edit')}: ${p.title}`} title={t('تعديل كامل', 'Full edit')}><SquarePen className="size-4" /></Link>
+              {rowActions({ kind: 'properties', id: p.id, name: p.title }, { title: p.title, price: String(p.price), status: p.status })}
+            </span>
+          )} />
       )}
 
       {section === 'deals' && (

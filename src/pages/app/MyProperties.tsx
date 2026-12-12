@@ -138,11 +138,11 @@ export default function MyProperties() {
                   </div>
                   <div className="flex flex-wrap gap-2">
                     {p.status !== 'archived' && <Link to={`/properties/${p.id}`} className={buttonStyles('ghost', 'sm')}><ExternalLink className="size-4" />{t('الصفحة العامة', 'Public page')}</Link>}
-                    {p.status !== 'archived' && <Link to={`/app/properties/${p.id}/edit`} className={buttonStyles('outline', 'sm')}><Pencil className="size-4" />{t('تعديل', 'Edit')}</Link>}
+                    <Link to={`/app/properties/${p.id}/edit`} className={buttonStyles('outline', 'sm')}><Pencil className="size-4" />{t('تعديل', 'Edit')}</Link>
                     {p.status === 'active' && <Button size="sm" variant="soft" loading={busy === p.id} onClick={() => setStatus(p, 'closed')}><Lock className="size-4" />{t('إغلاق', 'Close')}</Button>}
                     {(p.status === 'closed' || p.status === 'archived') && p.outcome !== 'sold' && <Button size="sm" variant="soft" loading={busy === p.id} onClick={() => setStatus(p, 'active')}><RotateCcw className="size-4" />{t('إعادة فتح', 'Reopen')}</Button>}
                     {(p.status === 'active' || p.status === 'closed') && <Button size="sm" variant="ghost" disabled={busy === p.id} onClick={() => setConfirm(p)}><Archive className="size-4" />{t('أرشفة', 'Archive')}</Button>}
-                    {p.status !== 'reserved' && <DeleteListing id={p.id} title={p.title} onDeleted={() => { reload(); refresh(); }} />}
+                    <DeleteListing id={p.id} title={p.title} onDeleted={() => { reload(); refresh(); }} />
                     {p.status === 'reserved' && <span className="inline-flex items-center gap-1.5 text-xs text-muted"><XCircle className="size-4" />{t('محجوز بصفقة جارية', 'Reserved by an open deal')}</span>}
                   </div>
                 </div>

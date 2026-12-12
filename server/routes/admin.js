@@ -86,7 +86,7 @@ adminRoutes.get('/overview', async (c) => {
 
 // ---------------- تعديل وحذف ----------------
 const ACCOUNT_TYPES = ['individual', 'company', 'staff'];
-const PROP_STATUS = ['active', 'reserved', 'closed', 'archived'];
+const PROP_STATUS = ['active', 'reserved', 'closed', 'archived', 'deleted'];
 const str = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : undefined);
 
 
