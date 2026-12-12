@@ -46,7 +46,8 @@ export function AdminShell() {
     return () => { alive = false; clearInterval(id); window.removeEventListener('dhamin:admin-changed', load); };
   }, []);
 
-  if (!onAdmin && loc.pathname !== '/app/profile') return <Navigate to="/app/admin" replace />;
+  // الأدمن يدخل أيضاً صفحة تعديل أي إعلان
+  if (!onAdmin && loc.pathname !== '/app/profile' && !/^\/app\/properties\/[^/]+\/edit$/.test(loc.pathname)) return <Navigate to="/app/admin" replace />;
 
   const item = 'flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors';
   const sidebar = (

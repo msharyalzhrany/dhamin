@@ -9,8 +9,10 @@ import { eq } from 'drizzle-orm';
 
 process.chdir(fileURLToPath(new URL('..', import.meta.url)));
 const who = (process.argv[2] ?? '').toLowerCase();
-const found = JSON.parse(readFileSync('data/team.json', 'utf8')).members.filter((m) => who && m.email.toLowerCase().startsWith(who));
-assert.equal(found.length, 1, 'اكتب بداية بريد عضو واحد من data/team.json');
+const team = JSON.parse(readFileSync('data/team.json', 'utf8'));
+// «admin» = حساب الإدارة، وبريده الداخلي مبني من اسم المستخدم
+const found = who === 'admin' ? [{ name: team.admin.name, email: `${team.admin.username}@dhamin.test` }] : team.members.filter((m) => who && m.email.toLowerCase().startsWith(who));
+assert.equal(found.length, 1, 'اكتب admin أو بداية بريد عضو واحد من data/team.json');
 const email = found[0].email.toLowerCase();
 
 const { auth } = await import('../server/auth.js');

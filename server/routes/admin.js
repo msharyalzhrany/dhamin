@@ -10,6 +10,7 @@ import { alias } from 'drizzle-orm/sqlite-core';
 import { db, user, properties, deals, conversations, messages, tickets, advisors, advisorDocuments, reports, favorites, propertyViews } from '../db/index.js';
 import { OPEN_STATUSES, systemMessage } from '../lib/dealLogic.js';
 import { ApiError, requireAuth, readJson, parse, isAdmin } from '../lib/http.js';
+import { removeDeals, removeProperties } from '../lib/removal.js';
 import { PRIVATE_DIR, removeDocFiles } from './consult.js';
 
 export const adminRoutes = new Hono();
@@ -88,20 +89,6 @@ const ACCOUNT_TYPES = ['individual', 'company', 'staff'];
 const PROP_STATUS = ['active', 'reserved', 'closed', 'archived'];
 const str = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : undefined);
 
-// يحذف الصفقات (ومعها العقود والتوقيعات والتقييمات) ويفك ارتباط التذاكر بها
-async function removeDeals(tx, dealIds) {
-  if (!dealIds.length) return;
-  await tx.update(tickets).set({ dealId: null }).where(inArray(tickets.dealId, dealIds));
-  await tx.delete(deals).where(inArray(deals.id, dealIds));
-}
-
-async function removeProperties(tx, propIds) {
-  if (!propIds.length) return;
-  const d = await tx.select({ id: deals.id }).from(deals).where(inArray(deals.propertyId, propIds));
-  await removeDeals(tx, d.map((x) => x.id));
-  await tx.delete(conversations).where(inArray(conversations.propertyId, propIds));
-  await tx.delete(properties).where(inArray(properties.id, propIds));
-}
 
 adminRoutes.patch('/users/:id', async (c) => {
   const b = await readJson(c);

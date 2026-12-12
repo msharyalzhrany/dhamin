@@ -1,8 +1,9 @@
 import { Hono } from 'hono';
 import { z } from 'zod';
-import { eq, and, gte, lte, like, or, count, desc, asc, inArray, getTableColumns } from 'drizzle-orm';
-import { db, deals, user, properties, investments, favorites, propertyMedia, propertyViews, profiles } from '../db/index.js';
-import { requireAuth, getUser, readJson, parse, ApiError, notAdmin } from '../lib/http.js';
+import { eq, ne, and, gte, lte, like, or, count, desc, asc, inArray, getTableColumns } from 'drizzle-orm';
+import { db, deals, user, properties, investments, favorites, propertyMedia, propertyViews, profiles, auctions, bids } from '../db/index.js';
+import { removeProperties } from '../lib/removal.js';
+import { requireAuth, getUser, readJson, parse, ApiError, notAdmin, isAdmin } from '../lib/http.js';
 import { JEDDAH_DISTRICTS, LISTING_TYPES, PROPERTY_TYPES, USAGES, RENT_PERIODS, AMENITIES, LIMITS, ids } from '../lib/constants.js';
 import { mediaSummary } from '../lib/dealLogic.js';
 import { notifyFavorites } from '../lib/alerts.js';
@@ -286,7 +287,7 @@ propertiesRoutes.post('/', requireAuth, notAdmin, async (c) => {
 });
 
 // ------------------------------------------------------------------
-// PATCH /api/properties/:id — تعديل (صاحب العقار فقط)
+// PATCH /api/properties/:id — تعديل (صاحب العقار أو الأدمن)
 // ------------------------------------------------------------------
 const patchSchema = z.object({
   title: z.string().trim().min(5).max(120).optional(),
@@ -309,7 +310,7 @@ propertiesRoutes.patch('/:id', requireAuth, async (c) => {
 
   const [p] = await db.select().from(properties).where(eq(properties.id, id));
   if (!p) throw new ApiError(404, 'NOT_FOUND', 'العقار غير موجود');
-  if (p.ownerId !== u.id) throw new ApiError(403, 'FORBIDDEN', 'هذا العقار ليس لك');
+  if (p.ownerId !== u.id && !isAdmin(u)) throw new ApiError(403, 'FORBIDDEN', 'هذا العقار ليس لك');
 
   if (body.status === 'active' && p.status !== 'active') {
     if (p.listingType === 'sale') {
@@ -317,14 +318,35 @@ propertiesRoutes.patch('/:id', requireAuth, async (c) => {
       if (sold) throw new ApiError(409, 'ALREADY_SOLD', 'هذا العقار بيع بصفقة مكتملة ولا يمكن إعادة عرضه');
     }
     const limit = limitFor(u);
-    if ((await countActiveListings(u.id)) >= limit) throw new ApiError(409, 'LIMIT_REACHED', `وصلت للحد الأقصى (${limit} عقارات نشطة).`);
+    if (!isAdmin(u) && (await countActiveListings(u.id)) >= limit) throw new ApiError(409, 'LIMIT_REACHED', `وصلت للحد الأقصى (${limit} عقارات نشطة).`);
   }
 
   const { images, ...fields } = body;
   if (fields.amenities) fields.amenities = [...new Set(fields.amenities)];
   if (Object.keys(fields).length) await db.update(properties).set(fields).where(eq(properties.id, id));
   if (images) await saveImages(id, images);
-  if (fields.price < p.price && (fields.status ?? p.status) === 'active') await notifyFavorites(id, 'price_drop', { exclude: [u.id], oldPrice: p.price, newPrice: fields.price });
+  if (fields.price < p.price && (fields.status ?? p.status) === 'active') await notifyFavorites(id, 'price_drop', { exclude: [p.ownerId], oldPrice: p.price, newPrice: fields.price });
+  return c.json({ ok: true });
+});
+
+// ------------------------------------------------------------------
+// DELETE /api/properties/:id — حذف نهائي (صاحب العقار أو الأدمن)
+// ------------------------------------------------------------------
+propertiesRoutes.delete('/:id', requireAuth, async (c) => {
+  const u = c.get('user');
+  const id = c.req.param('id');
+  const [p] = await db.select().from(properties).where(eq(properties.id, id));
+  if (!p) throw new ApiError(404, 'NOT_FOUND', 'العقار غير موجود');
+
+  if (!isAdmin(u)) {
+    if (p.ownerId !== u.id) throw new ApiError(403, 'FORBIDDEN', 'هذا العقار ليس لك');
+    // عقود الطرف الآخر ومزايداته لا يمحوها المالك
+    const [deal] = await db.select({ id: deals.id }).from(deals).where(and(eq(deals.propertyId, id), ne(deals.status, 'cancelled'))).limit(1);
+    const [bid] = await db.select({ id: bids.id }).from(bids).innerJoin(auctions, eq(auctions.id, bids.auctionId)).where(eq(auctions.propertyId, id)).limit(1);
+    if (deal || bid) throw new ApiError(409, 'HAS_HISTORY', 'لا يمكن حذف إعلان عليه صفقة أو مزايدات، يمكنك أرشفته');
+  }
+
+  await db.transaction((tx) => removeProperties(tx, [id]));
   return c.json({ ok: true });
 });
 

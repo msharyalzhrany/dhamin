@@ -61,7 +61,7 @@ export default function PropertyForm() {
     setLoading(true);
     api<Property>(`/properties/${id}`).then((p) => {
       if (!alive) return;
-      if (me && p.ownerId !== me.user.id) { setLoadErr(new ApiError(403, 'FORBIDDEN', 'هذا العقار ليس لك')); return; }
+      if (me && p.ownerId !== me.user.id && !me.isAdmin) { setLoadErr(new ApiError(403, 'FORBIDDEN', 'هذا العقار ليس لك')); return; }
       const inv = p.investment;
       setD({
         listingType: p.listingType, propertyType: p.propertyType, usage: p.usage, title: p.title, description: p.description ?? '', price: String(p.price),

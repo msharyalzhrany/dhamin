@@ -1,7 +1,7 @@
 // صفحة تفاصيل العقار — عامة؛ الإجراءات (تواصل/مفضلة) تتطلب دخولاً عبر useLoginGuard
 import { useCallback, useEffect, useState } from 'react';
 import { ListingTitle } from '@/components/ListingTitle';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   Armchair, ArrowUpDown, Bath, BedDouble, BadgeCheck, CarFront, ChefHat, ChevronLeft, Cpu, DoorOpen, Dumbbell, Eye, Expand, FileSignature, Flower2,
   Handshake, Home, KeyRound, Layers, MapPin, ParkingCircle, ShieldCheck, Snowflake, Sailboat, Star, Tag, UserRound, Waves, Wallet, Check, type LucideIcon,
@@ -15,6 +15,7 @@ import { PropertyCard } from '@/components/PropertyCard';
 import { Avatar } from '@/components/Avatar';
 import { Badge, EmptyState, Skeleton } from '@/components/ui/misc';
 import { Button, LinkButton } from '@/components/ui/button';
+import { DeleteListing } from '@/components/DeleteListing';
 import { useApi } from '@/lib/useApi';
 import { usePrefs } from '@/providers/prefs';
 import { nameOf, useMeta } from '@/providers/meta';
@@ -52,7 +53,8 @@ export default function PropertyDetail() {
 }
 
 function Detail({ p, onFav }: { p: Property; onFav: () => void }) {
-  const { user } = useAuth();
+  const { user, me } = useAuth();
+  const nav = useNavigate();
   const { t, lang, num, money, date, L } = usePrefs();
   const meta = useMeta();
   const district = nameOf(meta.districts, p.district, lang);
@@ -177,7 +179,14 @@ function Detail({ p, onFav }: { p: Property; onFav: () => void }) {
           </section>
         </div>
 
-        <aside className="space-y-3 lg:sticky lg:top-24 lg:self-start"><ActionCard p={p} onFavorite={onFav} />{p.owner?.id !== user?.id && <ReportButton propertyId={p.id} />}</aside>
+        <aside className="space-y-3 lg:sticky lg:top-24 lg:self-start"><ActionCard p={p} onFavorite={onFav} />{p.owner?.id !== user?.id && <ReportButton propertyId={p.id} />}
+          {user && (p.owner?.id === user.id || me?.isAdmin) && (
+            <div className="flex gap-2">
+              {me?.isAdmin && <LinkButton to={`/app/properties/${p.id}/edit`} variant="outline" className="flex-1">{t('تعديل الإعلان', 'Edit listing')}</LinkButton>}
+              <DeleteListing id={p.id} title={p.title} className="flex-1" onDeleted={() => nav(me?.isAdmin ? '/app/admin' : '/app/properties')} />
+            </div>
+          )}
+        </aside>
       </div>
 
       <Similar p={p} />

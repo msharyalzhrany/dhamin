@@ -1,4 +1,4 @@
-// عقاراتي /app/properties — قائمة إعلاناتي مع فلترة بالحالة وإجراءات (تعديل/إغلاق/أرشفة)
+// عقاراتي /app/properties — قائمة إعلاناتي مع فلترة بالحالة وإجراءات (تعديل/إغلاق/أرشفة/حذف)
 import { useMemo, useState } from 'react';
 import { ListingTitle } from '@/components/ListingTitle';
 import { Link } from 'react-router-dom';
@@ -8,6 +8,7 @@ import { Button, LinkButton, buttonStyles } from '@/components/ui/button';
 import { Badge, EmptyState, Modal, Skeleton } from '@/components/ui/misc';
 import { PropertyImage } from '@/components/PropertyImage';
 import { priceLabel } from '@/components/PropertyCard';
+import { DeleteListing } from '@/components/DeleteListing';
 import { usePrefs } from '@/providers/prefs';
 import { useMeta, nameOf } from '@/providers/meta';
 import { useAuth } from '@/providers/auth';
@@ -141,6 +142,7 @@ export default function MyProperties() {
                     {p.status === 'active' && <Button size="sm" variant="soft" loading={busy === p.id} onClick={() => setStatus(p, 'closed')}><Lock className="size-4" />{t('إغلاق', 'Close')}</Button>}
                     {(p.status === 'closed' || p.status === 'archived') && p.outcome !== 'sold' && <Button size="sm" variant="soft" loading={busy === p.id} onClick={() => setStatus(p, 'active')}><RotateCcw className="size-4" />{t('إعادة فتح', 'Reopen')}</Button>}
                     {(p.status === 'active' || p.status === 'closed') && <Button size="sm" variant="ghost" disabled={busy === p.id} onClick={() => setConfirm(p)}><Archive className="size-4" />{t('أرشفة', 'Archive')}</Button>}
+                    {p.status !== 'reserved' && <DeleteListing id={p.id} title={p.title} onDeleted={() => { reload(); refresh(); }} />}
                     {p.status === 'reserved' && <span className="inline-flex items-center gap-1.5 text-xs text-muted"><XCircle className="size-4" />{t('محجوز بصفقة جارية', 'Reserved by an open deal')}</span>}
                   </div>
                 </div>

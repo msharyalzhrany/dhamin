@@ -753,6 +753,25 @@ async function main() {
   r = await anon.get(`/api/verify/${contractNo}`);
   check('بدون رمز → 404', r.status === 404);
 
+  section('حذف وتعديل الإعلان');
+  const listing = { listingType: 'sale', propertyType: 'apartment', usage: 'residential', title: 'شقة اختبار الحذف', price: 500_000, district: 'al-rawdah' };
+  r = await B.post('/api/properties', listing);
+  const DEL1 = r.data.id;
+  r = await C.del(`/api/properties/${DEL1}`);
+  check('حذف إعلان غيرك → 403', r.status === 403, r.data);
+  r = await M.req('PATCH', `/api/properties/${DEL1}`, { json: { price: 450_000 } });
+  check('الأدمن يعدّل أي إعلان', r.status === 200, r.data);
+  await C.post(`/api/properties/${DEL1}/favorite`);
+  r = await B.del(`/api/properties/${DEL1}`);
+  check('المالك يحذف إعلانه', r.status === 200, r.data);
+  r = await anon.get(`/api/properties/${DEL1}`);
+  check('الإعلان المحذوف → 404', r.status === 404);
+  r = await A.del(`/api/properties/${PS}`);
+  check('المالك لا يحذف إعلاناً عليه صفقة → 409', r.status === 409 && code(r) === 'HAS_HISTORY', r.data);
+  r = await B.post('/api/properties', listing);
+  r = await M.del(`/api/properties/${r.data.id}`);
+  check('الأدمن يحذف أي إعلان', r.status === 200, r.data);
+
   section('الاستشارات (المستشار والجلسات)');
   {
     const D = new Client('advisor'), E = new Client('client');
