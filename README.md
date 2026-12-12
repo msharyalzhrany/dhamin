@@ -6,7 +6,7 @@
 
 ## التشغيل على جهازك (ويندوز)
 1. ثبّت Node.js (نسخة LTS) من nodejs.org.
-2. افتح الفولدر `PROJECT 379` في الترمنال (Terminal) واكتب:
+2. افتح فولدر المشروع `dhamin` في الترمنال (Terminal) واكتب:
 ```
 npm install
 npm run setup        # ينشئ ملف .env بمفتاح سري + جداول قاعدة البيانات
@@ -30,7 +30,7 @@ npm run dev          # يشغّل السيرفر + الواجهة معاً
 
 ## الهيكل
 ```
-PROJECT 379/
+dhamin/
 ├─ server/        ← الباك اند: server.js، auth.js، routes/ (الـ API)، db/schema.js (الجداول)، lib/
 ├─ src/           ← الواجهة: pages/ (الصفحات)، components/، providers/، lib/api.ts (الربط)
 ├─ public/        ← صور وشعارات ثابتة (public/brand = ملفات الهوية)

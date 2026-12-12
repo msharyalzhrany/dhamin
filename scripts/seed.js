@@ -2,6 +2,7 @@
 //                        npm run db:seed -- --reset   (يحذف بيانات الحسابات التجريبية ويعيد إنشاءها)
 // الحسابات التجريبية كلها بالنطاق demo.dhamin.test، وكلمة مرورها من DEMO_PASSWORD في .env (وإلا تُولَّد وتُطبع)
 import { fileURLToPath } from 'node:url';
+import { randomBytes } from 'node:crypto';
 import { eq, like, or, inArray } from 'drizzle-orm';
 
 process.chdir(fileURLToPath(new URL('..', import.meta.url)));
@@ -276,8 +277,8 @@ const d4 = await D.createDeal(U.khalid, { conversationId: c4.id, agreedPrice: 10
 await D.acceptDeal(U.reem, d4.id);
 await D.signDeal(U.khalid, d4.id, U.khalid.name, IP);
 await D.signDeal(U.reem, d4.id, U.reem.name, IP);
-await D.confirmTransfer(U.khalid, d4.id);
-await D.confirmReceipt(U.reem, d4.id);
+await D.confirmTransfer(U.khalid, d4.id, { callKey: '1' });
+await D.confirmReceipt(U.reem, d4.id, { callKey: '1' });
 await D.reviewDeal(U.khalid, d4.id, { rating: 5, comment: 'فرصة واضحة وتعامل راقٍ وسريع في التأكيد.' });
 await D.reviewDeal(U.reem, d4.id, { rating: 5, comment: 'مستثمر ملتزم وتحويل في الوقت المحدد.' });
 console.log('🤝 4 صفقات: تفاوض، بانتظار التوقيع، بانتظار التحويل، مكتملة');
